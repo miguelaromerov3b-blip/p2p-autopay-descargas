@@ -104,12 +104,13 @@ async function cargarAjustes() {
 // responde, el boton sigue llevando a la pagina de la ultima version.
 async function enlazarInstalador() {
   const versiones = (await leerVersiones())
+    .filter((v) => !String(v.tag_name || "").startsWith("verificados-"))
     .filter((v) => (v.assets || []).some((a) => a.name.toLowerCase().endsWith(".exe")))
     .sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
   const version = versiones[0];
   if (!version) return;
   const exe = version.assets.find((a) => a.name.toLowerCase().endsWith(".exe"));
-  document.querySelectorAll("a[data-descarga]").forEach((a) => { a.href = exe.browser_download_url; });
+  document.querySelectorAll('a[data-descarga="no-verificados"]').forEach((a) => { a.href = exe.browser_download_url; });
   const numero = String(version.tag_name || "").replace(/^v/, "");
   if (numero) document.querySelectorAll("[data-version]").forEach((el) => { el.textContent = numero; });
 }
@@ -181,6 +182,7 @@ function tarjetaCambio(version, reciente) {
 
 async function mostrarNovedades() {
   const versiones = (await leerVersiones())
+    .filter((v) => !String(v.tag_name || "").startsWith("verificados-"))
     .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))
     .filter((v) => notasDe(v).length);
   if (!versiones.length) return;
