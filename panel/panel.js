@@ -536,15 +536,16 @@
   function precioSugerido() {
     const plan = fl.plan.value;
     const dur = fl.duracion.value;
-    if (plan === "dueno" || plan === "prueba") return 0;
+    if (plan === "dueno_verificados" || plan === "dueno" || plan === "prueba") return 0;
     if (plan === "verificados") return dur === "ilimitada" ? "" : PRECIO.verificados * Number(dur);
     return renovando ? "" : PRECIO.no_verificados;
   }
   function actualizarMonto() {
     // persona de prueba: siempre 1 mes y sin pago
     const prueba = fl.plan.value === "prueba";
-    if (prueba) fl.duracion.value = "1";
-    for (const r of $$("[name=duracion]", fl)) r.disabled = prueba && r.value !== "1";
+    const mensual = prueba || fl.plan.value === "verificados";
+    if (mensual) fl.duracion.value = "1";
+    for (const r of $$("[name=duracion]", fl)) r.disabled = mensual && r.value !== "1";
     $("#fs-pago").hidden = prueba;
     $("#nota-prueba").hidden = !prueba;
   }
@@ -569,7 +570,9 @@
     if (renovar) {
       $("#renovar-info").textContent = `${nombreCliente(renovar.cliente_id)} · PC ${renovar.pc} · ` +
         (renovar.dias >= 0 ? `le quedan ${renovar.dias} días: se suman a los nuevos` : "ya venció: cuenta desde hoy");
-      fl.plan.value = renovar.plan;
+      fl.plan.value = renovar.plan === "dueno" && renovar.licencia?.startsWith("P2PV1.")
+        ? "dueno_verificados" : renovar.plan;
+      if (renovar.vence === ILIMITADA) fl.duracion.value = "ilimitada";
       if (renovar.meses && [1, 3, 6, 12].includes(renovar.meses)) fl.duracion.value = String(renovar.meses);
     } else if (solicitud) {
       fl.cliente_id.value = "nuevo";
@@ -630,7 +633,8 @@
         $("#cliente-nuevo").hidden = true;
       }
       const cuerpo = {
-        accion: "emitir", cliente_id: Number(clienteId), pc, plan,
+        accion: "emitir", cliente_id: Number(clienteId), pc, plan: plan === "dueno_verificados" ? "dueno" : plan,
+        edicion: plan === "dueno_verificados" ? "verificados" : undefined,
         ilimitada: dur === "ilimitada", meses: dur === "ilimitada" ? null : Number(dur),
         renueva_id: renuevaId,
         venta,
@@ -1088,3 +1092,4 @@
 
   arrancar();
 })();
+
