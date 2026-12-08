@@ -103,16 +103,23 @@ async function cargarAjustes() {
 // en GitHub se toma la mas nueva y se pone el enlace de su .exe. Si GitHub no
 // responde, el boton sigue llevando a la pagina de la ultima version.
 async function enlazarInstalador() {
-  const versiones = (await leerVersiones())
-    .filter((v) => !String(v.tag_name || "").startsWith("verificados-"))
-    .filter((v) => (v.assets || []).some((a) => a.name.toLowerCase().endsWith(".exe")))
-    .sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
-  const version = versiones[0];
-  if (!version) return;
-  const exe = version.assets.find((a) => a.name.toLowerCase().endsWith(".exe"));
-  document.querySelectorAll('a[data-descarga="no-verificados"]').forEach((a) => { a.href = exe.browser_download_url; });
-  const numero = String(version.tag_name || "").replace(/^v/, "");
-  if (numero) document.querySelectorAll("[data-version]").forEach((el) => { el.textContent = numero; });
+  const versiones = await leerVersiones();
+  const ediciones = [
+    { tipo: "no-verificados", etiqueta: /^v(\d+\.\d+\.\d+)$/, marca: "P2PAutoPay-Setup", selector: "[data-version]" },
+    { tipo: "verificados", etiqueta: /^verificados-v(\d+\.\d+\.\d+)$/, marca: "P2PAutoPay-Verificados-Setup", selector: "[data-version-verificados]" },
+  ];
+  for (const { tipo, etiqueta, marca, selector } of ediciones) {
+    const candidatas = versiones.flatMap((version) => {
+      const numero = etiqueta.exec(version.tag_name)?.[1];
+      if (!numero) return [];
+      const exe = (version.assets || []).find((a) => a.name === `${marca}-${numero}.exe` && a.state === "uploaded");
+      return exe ? [{ numero, url: exe.browser_download_url }] : [];
+    });
+    const actual = candidatas.sort((a, b) => b.numero.localeCompare(a.numero, "en", { numeric: true }))[0];
+    if (!actual) continue;
+    document.querySelectorAll(`a[data-descarga="${tipo}"]`).forEach((a) => { a.href = actual.url; });
+    document.querySelectorAll(selector).forEach((el) => { el.textContent = actual.numero; });
+  }
 }
 
 // Total publico de descargas: suma lo que GitHub cuenta de cada .exe publicado,
