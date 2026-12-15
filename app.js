@@ -73,30 +73,70 @@ function elegirPlanAlPulsar() {
   });
 }
 
+// La seccion de videos queda escondida hasta que haya al menos uno grabado:
+// solo se muestran los que ya tienen enlace de YouTube.
 async function cargarVideos() {
-  const videos = await leer("web_videos", "select=titulo,descripcion,youtube_url,duracion&order=orden");
-  const caja = document.getElementById("lista-videos");
+  const videos = (await leer("web_videos", "select=titulo,descripcion,youtube_url,duracion&order=orden"))
+    .filter((v) => v.youtube_url);
   if (!videos.length) return;
-  caja.replaceChildren(...videos.map((v) => {
-    const listo = Boolean(v.youtube_url);
-    const tarjeta = crear(listo ? "a" : "div", listo ? "video" : "video pronto");
-    if (listo) { tarjeta.href = v.youtube_url; tarjeta.target = "_blank"; tarjeta.rel = "noopener"; }
+  document.getElementById("lista-videos").replaceChildren(...videos.map((v) => {
+    const tarjeta = crear("a", "video");
+    tarjeta.href = v.youtube_url; tarjeta.target = "_blank"; tarjeta.rel = "noopener";
     const pantalla = crear("div", "video-pantalla");
     const boton = crear("span", "reproducir");
     boton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>';
-    pantalla.append(boton, crear("span", "duracion", listo ? (v.duracion || "Ver video") : "Próximamente"));
+    pantalla.append(boton, crear("span", "duracion", v.duracion || "Ver video"));
     tarjeta.append(pantalla, crear("h3", null, v.titulo), crear("p", null, v.descripcion || ""));
     return tarjeta;
   }));
+  document.getElementById("videos").hidden = false;
+  document.querySelectorAll("[data-menu-videos]").forEach((el) => { el.hidden = false; });
+}
+
+// Convierte el contacto de ventas en un enlace que abre el chat con un mensaje ya
+// escrito, para que el dueño sepa que le escriben por P2P AutoPay:
+// "@usuario" o "t.me/usuario" -> Telegram; un telefono -> WhatsApp; un correo -> correo.
+const MENSAJE_CONTACTO = "Hola, vengo de la página de P2P AutoPay y quiero información sobre la licencia{plan}.";
+
+function enlaceContacto(valor, mensaje) {
+  const texto = String(valor).trim();
+  const escrito = encodeURIComponent(mensaje);
+  const telegram = /^(?:@|(?:https?:\/\/)?t\.me\/)([A-Za-z0-9_]{4,})$/.exec(texto);
+  if (telegram) return { href: `https://t.me/${telegram[1]}?text=${escrito}`, texto: `Telegram @${telegram[1]}` };
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(texto)) return { href: `mailto:${texto}?subject=${escrito}`, texto };
+  const digitos = texto.replace(/\D/g, "");
+  if (/^\+?[\d\s().-]+$/.test(texto) && digitos.length >= 10)
+    return { href: `https://wa.me/${digitos}?text=${escrito}`, texto: `WhatsApp ${texto}` };
+  return null;
+}
+
+// Nombre del plan elegido en el formulario ("No verificados", "Verificados").
+function planElegido() {
+  const opcion = document.getElementById("solicitud-plan")?.selectedOptions[0];
+  return opcion ? opcion.textContent.split("·")[0].trim() : "";
 }
 
 async function cargarAjustes() {
   const filas = await leer("web_ajustes", "select=clave,valor");
   const ajustes = Object.fromEntries(filas.map((f) => [f.clave, f.valor]));
-  if (ajustes.contacto_ventas) {
-    document.querySelectorAll("[data-contacto]").forEach((el) => { el.textContent = ajustes.contacto_ventas; });
-    document.getElementById("contacto-directo").hidden = false;
+  if (ajustes.medios_pago) {
+    document.querySelectorAll("[data-medios-pago]").forEach((el) => { el.textContent = ajustes.medios_pago; });
   }
+  if (!ajustes.contacto_ventas) return;
+  const plantilla = ajustes.mensaje_contacto || MENSAJE_CONTACTO;
+  const armar = () => {
+    const plan = planElegido();
+    return enlaceContacto(ajustes.contacto_ventas, plantilla.replace("{plan}", plan ? ` de ${plan}` : ""));
+  };
+  const contacto = armar();
+  if (!contacto) return;
+  document.querySelectorAll("[data-contacto]").forEach((el) => {
+    el.href = contacto.href;
+    el.textContent = contacto.texto;
+    // Al pulsar, el mensaje toma el plan que el visitante tenga elegido en ese momento.
+    el.addEventListener("click", () => { el.href = armar().href; });
+  });
+  document.getElementById("contacto-directo").hidden = false;
 }
 
 // Los botones de descarga bajan el instalador directo: de las versiones publicadas

@@ -1,5 +1,5 @@
 ﻿Términos de uso de P2PAutoPay
-Versión del 15 de octubre de 2026
+Versión del 15 de diciembre de 2026
 
 1. Aceptación
 
@@ -18,14 +18,14 @@ P2PAutoPay no es:
 - asesoría financiera, de inversión ni fiscal. Los precios, cálculos y sugerencias del Programa son informativos;
 - un producto de Binance ni de ningún banco, ni está respaldado o autorizado por ellos. Las marcas citadas pertenecen a sus dueños.
 
-3. Licencia por suscripción
+3. Licencia
 
-El Titular te da una licencia personal, no exclusiva e intransferible para usar el Programa mientras tu suscripción esté pagada. No compras el Programa: compras el derecho a usarlo.
+El Titular te da una licencia personal, no exclusiva e intransferible para usar el Programa. No compras el Programa: compras el derecho a usarlo. Hay dos versiones y cada una tiene su forma de pago:
 
-- Duración. La suscripción es mensual. Vence al final de cada período pagado y se renueva al pagar el siguiente.
-- Al vencer. Si no renuevas, el Programa deja de hacer pagos y de recibir actualizaciones. Tus datos y tu configuración se quedan en tu computadora.
-- Equipos. Cada licencia sirve para el número de computadoras indicado al comprarla. No puedes compartir tu clave de licencia.
-- Precio y pagos. El precio vigente se informa antes de pagar. Los pagos de períodos ya iniciados no se reembolsan, salvo que la ley aplicable diga otra cosa.
+- P2PAutoPay (No verificados): pago único. La licencia no vence y sigue recibiendo actualizaciones.
+- P2PAutoPay Verificados: suscripción mensual. Vence al final de cada período pagado y se renueva al pagar el siguiente. Si no renuevas, el Programa deja de trabajar y de recibir actualizaciones. Tus datos y tu configuración se quedan en tu computadora.
+- Equipos. Cada licencia sirve para una computadora, salvo que al comprarla se acuerde otra cosa. No puedes compartir tu clave de licencia. Si cambias de computadora, el Titular te pasa la licencia al equipo nuevo.
+- Precio y pagos. El precio vigente se informa antes de pagar. Los pagos ya hechos no se reembolsan, salvo que la ley aplicable diga otra cosa.
 - Suspensión. El Titular puede suspender o cancelar una licencia si se incumplen estos Términos (sección 6).
 
 4. Tus cuentas y tus sesiones
@@ -75,14 +75,14 @@ En la medida máxima que permita la ley, el Titular no responde por:
 - accesos no autorizados a tu equipo o a tus sesiones;
 - lucro cesante, pérdida de datos o cualquier daño indirecto o consecuente.
 
-Si a pesar de lo anterior se determinara alguna responsabilidad del Titular, su monto total no superará lo que hayas pagado por la suscripción en los 3 meses anteriores al hecho.
+Si a pesar de lo anterior se determinara alguna responsabilidad del Titular, su monto total no superará lo que hayas pagado por tu licencia en los 3 meses anteriores al hecho, o el precio del pago único si tienes la versión No verificados.
 
 8. Otras condiciones
 
 - Indemnidad. Te comprometes a mantener indemne al Titular frente a reclamos de terceros causados por tu uso del Programa, por incumplir estos Términos o por violar la ley o derechos de otros.
 - Tus datos. Tus datos de operación (órdenes, pagos, comprobantes, configuración) se guardan solo en tu computadora. Para la licencia, el Titular guarda tu correo, tu clave de licencia, un identificador del equipo y las fechas de pago. No se venden ni se comparten, salvo que la ley lo exija.
 - Actualizaciones. El Programa puede ofrecerte versiones nuevas al abrirse. Algunas pueden ser necesarias para seguir funcionando cuando Binance o los bancos cambien.
-- Terminación. Puedes dejar de usar el Programa cuando quieras. La licencia termina al vencer sin renovar o si el Titular la cancela por incumplimiento.
+- Terminación. Puedes dejar de usar el Programa cuando quieras. La licencia termina si el Titular la cancela por incumplimiento y, en Verificados, también al vencer sin renovar.
 - Cambios a estos Términos. El Titular puede actualizarlos. Te los mostrará en el Programa y, si sigues usándolo después, se entienden aceptados.
 - Ley aplicable. Estos Términos se rigen por las leyes de la República Bolivariana de Venezuela. Cualquier disputa se resolverá ante los tribunales competentes de [ciudad].
 - Contacto. [correo de soporte de P2PAutoPay]
