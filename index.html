@@ -119,7 +119,7 @@ p { margin: 0; }
 .impulso-texto b { color: var(--crema); font-weight: 600; }
 .contador { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: var(--crema-suave); }
 .contador strong { color: var(--naranja); font-variant-numeric: tabular-nums; }
-.impulso[hidden], .contador[hidden] { display: none; }
+.impulso[hidden], .contador[hidden], section[hidden], .menu a[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .punto { animation: none; } }
 
 /* Escena del hero: una compra real de 100 USDT pagada por el bot, en bucle */
@@ -468,7 +468,8 @@ a.video:hover .reproducir { transform: scale(1.06); }
 .compra-texto { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .compra-texto h3 { font-size: 22px; }
 .compra-texto p { color: var(--crema-suave); font-size: 15px; }
-.contacto-directo strong { color: var(--crema); }
+.contacto-directo { display: grid; gap: 10px; justify-items: start; }
+.contacto-directo[hidden] { display: none; }
 .formulario { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-width: 0; }
 .formulario label { display: grid; gap: 6px; font-size: 13px; color: var(--crema-suave); min-width: 0; }
 .formulario .ancho { grid-column: 1 / -1; }
@@ -554,7 +555,7 @@ a.video:hover .reproducir { transform: scale(1.06); }
     <nav class="menu" aria-label="Secciones">
       <a href="#equipo">Tu equipo</a>
       <a href="#como-funciona">Cómo funciona</a>
-      <a href="#videos">Videos</a>
+      <a href="#videos" data-menu-videos hidden>Videos</a>
       <a href="#novedades">Novedades</a>
       <a href="#licencias">Licencias</a>
       <a href="#preguntas">Preguntas</a>
@@ -577,7 +578,7 @@ a.video:hover .reproducir { transform: scale(1.06); }
           </a>
           <a class="boton boton-secundario" href="#como-funciona">Cómo funciona</a>
         </div>
-        <p class="nota-descarga">Gratis para probar · Versión <span data-version>1.4.0</span></p>
+        <p class="nota-descarga">Gratis para probar · Versión <span data-version>1.9.5</span></p>
         <div class="impulso" data-contador hidden>
           <span class="en-vivo"><span class="punto" aria-hidden="true"></span>En vivo</span>
           <p class="impulso-cifra"><strong data-descargas>0</strong><span>descargas<br>y contando</span></p>
@@ -746,11 +747,11 @@ a.video:hover .reproducir { transform: scale(1.06); }
             <p>Te avisa por Telegram de cada pago y de lo que necesita tu ojo. Desde el teléfono sabes cómo van tus bots.</p>
             <p class="gana"><b>Tu beneficio:</b> te enteras de todo sin estar frente a la PC.</p>
           </li>
-          <li class="trabajador por-llegar" style="--i:6">
+          <li class="trabajador" style="--i:6">
             <div class="trabajador-cabeza"><span class="trabajador-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="turno">Solo en Verificados</span></div>
             <h3>El Contador</h3>
             <p class="puesto">Bot 7 · Lleva tus finanzas</p>
-            <p>Lleva tus saldos en Bs y USDT, cada ciclo, tu ganancia acumulada y tu ROI, y te lo entrega en Excel con un botón. Viene en la versión <a href="#descargar">Verificados</a>.</p>
+            <p>Lleva tus saldos en Bs y USDT, cada ciclo, tu ganancia acumulada y tu ROI, y te lo entrega en Excel con un botón. Incluido en la versión <a href="#descargar">Verificados</a>.</p>
             <p class="gana"><b>Tu beneficio:</b> sabrás exactamente cuánto te deja el negocio.</p>
           </li>
           </ol>
@@ -924,7 +925,7 @@ a.video:hover .reproducir { transform: scale(1.06); }
     </div>
   </section>
 
-  <section class="banda banda-alterna" id="videos">
+  <section class="banda banda-alterna" id="videos" hidden>
     <div class="envoltura">
       <div class="encabezado">
         <p class="etiqueta">Videos</p>
@@ -967,7 +968,7 @@ a.video:hover .reproducir { transform: scale(1.06); }
         <article class="app-version disponible">
           <div class="app-version-cabeza">
             <span class="sello sello-ok">Disponible</span>
-            <span class="app-version-num">Versión <span data-version>1.4.0</span> · Windows</span>
+            <span class="app-version-num">Versión <span data-version>1.9.5</span> · Windows</span>
           </div>
           <h3>P2PAutoPay <em>No verificados</em></h3>
           <p class="app-para">Para comerciantes de Binance P2P que aún no tienen verificación.</p>
@@ -993,7 +994,7 @@ a.video:hover .reproducir { transform: scale(1.06); }
         <article class="app-version">
           <div class="app-version-cabeza">
             <span class="sello sello-ok">Disponible</span>
-            <span class="app-version-num">Versión <span data-version-verificados>1.2.1</span> · Windows</span>
+            <span class="app-version-num">Versión <span data-version-verificados>1.4.3</span> · Windows</span>
           </div>
           <h3>P2PAutoPay <em>Verificados</em></h3>
           <p class="app-para">Para comerciantes verificados de Binance: Bronce, Plata y Oro. La versión más rápida y completa.</p>
@@ -1007,7 +1008,7 @@ a.video:hover .reproducir { transform: scale(1.06); }
             <ul class="app-lista ventajas"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><b>Mucho más rápida</b> que la versión No verificados: menos tiempo por orden, más órdenes al día</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><b>Sabes exactamente cuánto ganas</b>, por día y por ciclo, sin llevar cuentas a mano</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><b>Le sacas provecho a tu verificación:</b> tus bots trabajan donde está el margen más alto</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Actualizaciones y mejoras incluidas en la mensualidad</span></li></ul>
           </div>
           <div class="app-acciones">
-            <a class="boton boton-secundario" href="https://github.com/miguelaromerov3b-blip/p2p-autopay-descargas/releases/download/verificados-v1.2.1/P2PAutoPay-Verificados-Setup-1.2.1.exe" data-descarga="verificados">Descargar Verificados</a>
+            <a class="boton boton-secundario" href="https://github.com/miguelaromerov3b-blip/p2p-autopay-descargas/releases/download/verificados-v1.4.3/P2PAutoPay-Verificados-Setup-1.4.3.exe" data-descarga="verificados">Descargar Verificados</a>
           </div>
         </article>
       </div>
@@ -1033,7 +1034,7 @@ a.video:hover .reproducir { transform: scale(1.06); }
         </div>
         <div class="novedades-app">
           <div class="novedades-cabeza"><h3>P2PAutoPay <em>Verificados</em></h3><span class="sello sello-ok">Disponible</span></div>
-          <p class="novedades-nota">Versión <span data-version-verificados>1.2.1</span> · Windows</p>
+          <p class="novedades-nota">Versión <span data-version-verificados>1.4.3</span> · Windows</p>
           <a class="boton boton-secundario" href="#descargar">Ir a la descarga</a>
         </div>
       </div>
@@ -1044,20 +1045,20 @@ a.video:hover .reproducir { transform: scale(1.06); }
     <div class="envoltura">
       <div class="encabezado">
         <p class="etiqueta">Licencias</p>
-        <h2>Pide tu licencia o reserva tu puesto.</h2>
+        <h2>Pide tu licencia.</h2>
         <p>Cada licencia es para una PC y funciona sin internet. Si cambias de PC, te la pasamos. Los precios y lo que trae cada versión están en <a href="#descargar">Descargar</a>.</p>
       </div>
       <div class="compra">
         <div class="compra-texto">
           <h3>Cómo funciona la compra</h3>
           <p>Abre el programa, ve a Ajustes → Licencia y copia el código de tu PC. Déjanos tus datos y te escribimos para el pago. Al pagar te enviamos la licencia para pegar en "Activar licencia".</p>
-          <p class="contacto-directo" id="contacto-directo" hidden>¿Prefieres escribir directo? <strong data-contacto></strong></p>
+          <p class="contacto-directo" id="contacto-directo" hidden>¿Prefieres escribir directo? <a class="boton boton-secundario" data-contacto target="_blank" rel="noopener"></a></p>
         </div>
         <form class="formulario" id="solicitud" novalidate>
           <label for="solicitud-nombre">Nombre<input id="solicitud-nombre" name="nombre" required minlength="2" maxlength="80" autocomplete="name"></label>
           <label for="solicitud-contacto">Telegram, WhatsApp o correo<input id="solicitud-contacto" name="contacto" required minlength="3" maxlength="120" placeholder="@usuario o +58 412…"></label>
           <label for="solicitud-plan">Plan<select id="solicitud-plan" name="plan">
-            <option value="ilimitada" selected>No verificados · $80 pago único</option><option value="verificados">Verificados · $100 al mes (lista de espera)</option>
+            <option value="ilimitada" selected>No verificados · $80 pago único</option><option value="verificados">Verificados · $100 al mes</option>
           </select></label>
           <label for="solicitud-codigo"><span>Código de tu PC <span class="opcional">(opcional)</span></span><input id="solicitud-codigo" name="codigo_pc" maxlength="19" placeholder="ABCD-1234-EFGH-5678" autocomplete="off" spellcheck="false"></label>
           <label for="solicitud-mensaje" class="ancho"><span>Mensaje <span class="opcional">(opcional)</span></span><textarea id="solicitud-mensaje" name="mensaje" rows="2" maxlength="500"></textarea></label>
@@ -1104,7 +1105,7 @@ a.video:hover .reproducir { transform: scale(1.06); }
     <p>Letra Unbounded bajo licencia SIL Open Font License.</p>
   </div>
 </footer>
-<script src="app.js?v=10" defer></script>
+<script src="app.js?v=11" defer></script>
 <script src="escena.js?v=2" defer></script>
 
 </body>
