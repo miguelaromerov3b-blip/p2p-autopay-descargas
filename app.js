@@ -109,6 +109,9 @@ function enlaceContacto(valor) {
 async function cargarAjustes() {
   const filas = await leer("web_ajustes", "select=clave,valor");
   const ajustes = Object.fromEntries(filas.map((f) => [f.clave, f.valor]));
+  if (ajustes.medios_pago) {
+    document.querySelectorAll("[data-medios-pago]").forEach((el) => { el.textContent = ajustes.medios_pago; });
+  }
   const contacto = ajustes.contacto_ventas && enlaceContacto(ajustes.contacto_ventas);
   if (contacto) {
     document.querySelectorAll("[data-contacto]").forEach((el) => { el.href = contacto.href; el.textContent = contacto.texto; });
