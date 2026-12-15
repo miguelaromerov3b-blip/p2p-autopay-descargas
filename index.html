@@ -105,6 +105,12 @@ p { margin: 0; }
 .hero h1 em { font-style: normal; color: var(--naranja); }
 .hero .bajada { margin-top: 22px; font-size: 18px; color: var(--crema-suave); max-width: 34em; }
 .acciones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.aviso-windows { margin-top: 28px; border: 1px solid var(--linea); border-left: 4px solid var(--naranja); border-radius: 14px; padding: 22px 26px; background: var(--noche-2); display: grid; gap: 10px; }
+.aviso-windows h3 { font-size: 18px; }
+.aviso-windows p, .aviso-windows li { color: var(--crema-suave); font-size: 15px; }
+.aviso-windows ol { padding-left: 20px; display: grid; gap: 4px; }
+.aviso-windows b { color: var(--crema); }
+.aviso-windows-nota { font-size: 13px !important; color: var(--tenue) !important; }
 .nota-descarga { margin-top: 14px; font-size: 13px; color: var(--tenue); font-family: var(--mono); }
 /* Contador publico de descargas: prueba social bajo el boton */
 .impulso { margin-top: 22px; max-width: 30em; padding: 16px 18px; border: 1px solid var(--linea); border-radius: 14px; background: linear-gradient(120deg, rgba(255, 122, 69, .10), transparent 70%); display: grid; gap: 8px; }
@@ -859,7 +865,7 @@ a.video:hover .reproducir { transform: scale(1.06); }
         <p>Así pones a trabajar a tus seis bots, paso a paso.</p>
       </div>
       <ol class="ruta">
-        <li><span class="ruta-cuando">Una sola vez</span><h3>Contrata a tus bots</h3><p>Descarga el instalador y ábrelo. Si Windows avisa, pulsa "Más información" y luego "Ejecutar de todas formas".</p></li>
+        <li><span class="ruta-cuando">Una sola vez</span><h3>Contrata a tus bots</h3><p>Descarga el instalador y ábrelo. Si Windows avisa, pulsa "Más información" y luego "Ejecutar de todas formas" (<a href="#aviso-windows">por qué sale</a>).</p></li>
         <li><span class="ruta-cuando">Una sola vez</span><h3>Dale las instrucciones</h3><p>El asistente de configuración te pide tu banco, la cuenta desde donde pagas, la carpeta de comprobantes y, si quieres, tu Telegram.</p></li>
         <li><span class="ruta-cuando">Cada día</span><h3>Abre el turno</h3><p>El programa abre Chrome en tu banco y en Binance. Entras tú con tus datos y escribes tus códigos de pago. Nada de eso se guarda.</p></li>
         <li><span class="ruta-cuando">Cada día</span><h3>Elige la estrategia</h3><p>El Analista te muestra las estrategias con precios reales. Escoges con cuánto trabajar y en qué puesto quieres tu anuncio.</p></li>
@@ -1013,6 +1019,16 @@ a.video:hover .reproducir { transform: scale(1.06); }
           </div>
         </article>
       </div>
+      <aside class="aviso-windows" id="aviso-windows">
+        <h3>Si Windows dice "Windows protegió su PC"</h3>
+        <p>Es normal. Windows muestra esa pantalla azul con los programas que todavía no tienen firma digital de una empresa reconocida. No significa que tenga un virus: el instalador se baja directo de nuestra página de GitHub y es el mismo para todos.</p>
+        <ol>
+          <li>Pulsa <b>Más información</b>, debajo del texto del aviso.</li>
+          <li>Revisa que diga <b>P2PAutoPay</b> en el nombre del archivo.</li>
+          <li>Pulsa <b>Ejecutar de todas formas</b> y sigue el instalador.</li>
+        </ol>
+        <p class="aviso-windows-nota">Cuando el proyecto crezca vamos a firmar el instalador con un certificado y este aviso dejará de salir.</p>
+      </aside>
     </div>
   </section>
 
@@ -1080,7 +1096,7 @@ a.video:hover .reproducir { transform: scale(1.06); }
         <details><summary>¿Qué necesito para usarlo?</summary><p>Una PC con Windows 10 u 11 de 64 bits y 4 GB de RAM, Google Chrome instalado, una cuenta de Binance y una cuenta en Banesco o Mercantil desde donde se hacen los pagos. Mira los <a href="#requisitos">requisitos completos</a>.</p></details>
         <details><summary>¿El programa guarda mis contraseñas?</summary><p>No. Tú inicias sesión en el banco y en Binance dentro de la ventana de Chrome del bot. Los códigos de pago se escriben al abrir el programa y se borran al cerrarlo.</p></details>
         <details><summary>¿Qué pasa si un pago falla?</summary><p>La orden pasa a Revisión, te llega un aviso y la cola sigue con la siguiente. Nada se paga dos veces.</p></details>
-        <details><summary>Windows dice que protegió mi PC. ¿Es seguro?</summary><p>Es el aviso normal de Windows para programas nuevos. Pulsa "Más información" y luego "Ejecutar de todas formas".</p></details>
+        <details><summary>Windows dice que protegió mi PC. ¿Es seguro?</summary><p>Sí. Ese aviso sale porque el instalador todavía no tiene firma digital, no porque tenga algo malo. Pulsa "Más información" y luego "Ejecutar de todas formas". Mira los <a href="#aviso-windows">pasos con detalle</a>.</p></details>
         <details><summary>¿Puedo usar la misma licencia en dos PCs?</summary><p>No. Cada licencia va atada al código de una PC. Si cambias de equipo, escríbenos y la pasamos.</p></details>
         <details><summary>¿Cómo se actualiza?</summary><p>Al abrir, el programa revisa si hay versión nueva y te ofrece actualizar con un clic. No tienes que volver a descargar nada.</p></details>
       </div>
