@@ -93,17 +93,27 @@ async function cargarVideos() {
   document.querySelectorAll("[data-menu-videos]").forEach((el) => { el.hidden = false; });
 }
 
-// Convierte el contacto de ventas en un enlace que abre el chat:
+// Convierte el contacto de ventas en un enlace que abre el chat con un mensaje ya
+// escrito, para que el dueño sepa que le escriben por P2P AutoPay:
 // "@usuario" o "t.me/usuario" -> Telegram; un telefono -> WhatsApp; un correo -> correo.
-function enlaceContacto(valor) {
+const MENSAJE_CONTACTO = "Hola, vengo de la página de P2P AutoPay y quiero información sobre la licencia{plan}.";
+
+function enlaceContacto(valor, mensaje) {
   const texto = String(valor).trim();
+  const escrito = encodeURIComponent(mensaje);
   const telegram = /^(?:@|(?:https?:\/\/)?t\.me\/)([A-Za-z0-9_]{4,})$/.exec(texto);
-  if (telegram) return { href: `https://t.me/${telegram[1]}`, texto: `Telegram @${telegram[1]}` };
-  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(texto)) return { href: `mailto:${texto}`, texto };
+  if (telegram) return { href: `https://t.me/${telegram[1]}?text=${escrito}`, texto: `Telegram @${telegram[1]}` };
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(texto)) return { href: `mailto:${texto}?subject=${escrito}`, texto };
   const digitos = texto.replace(/\D/g, "");
   if (/^\+?[\d\s().-]+$/.test(texto) && digitos.length >= 10)
-    return { href: `https://wa.me/${digitos}`, texto: `WhatsApp ${texto}` };
+    return { href: `https://wa.me/${digitos}?text=${escrito}`, texto: `WhatsApp ${texto}` };
   return null;
+}
+
+// Nombre del plan elegido en el formulario ("No verificados", "Verificados").
+function planElegido() {
+  const opcion = document.getElementById("solicitud-plan")?.selectedOptions[0];
+  return opcion ? opcion.textContent.split("·")[0].trim() : "";
 }
 
 async function cargarAjustes() {
@@ -112,11 +122,21 @@ async function cargarAjustes() {
   if (ajustes.medios_pago) {
     document.querySelectorAll("[data-medios-pago]").forEach((el) => { el.textContent = ajustes.medios_pago; });
   }
-  const contacto = ajustes.contacto_ventas && enlaceContacto(ajustes.contacto_ventas);
-  if (contacto) {
-    document.querySelectorAll("[data-contacto]").forEach((el) => { el.href = contacto.href; el.textContent = contacto.texto; });
-    document.getElementById("contacto-directo").hidden = false;
-  }
+  if (!ajustes.contacto_ventas) return;
+  const plantilla = ajustes.mensaje_contacto || MENSAJE_CONTACTO;
+  const armar = () => {
+    const plan = planElegido();
+    return enlaceContacto(ajustes.contacto_ventas, plantilla.replace("{plan}", plan ? ` de ${plan}` : ""));
+  };
+  const contacto = armar();
+  if (!contacto) return;
+  document.querySelectorAll("[data-contacto]").forEach((el) => {
+    el.href = contacto.href;
+    el.textContent = contacto.texto;
+    // Al pulsar, el mensaje toma el plan que el visitante tenga elegido en ese momento.
+    el.addEventListener("click", () => { el.href = armar().href; });
+  });
+  document.getElementById("contacto-directo").hidden = false;
 }
 
 // Los botones de descarga bajan el instalador directo: de las versiones publicadas
