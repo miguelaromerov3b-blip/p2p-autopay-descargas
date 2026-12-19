@@ -217,6 +217,31 @@
   </div>
 </dialog>
 
+<!-- Dialogo: liberar equipo (cambio de PC) -->
+<dialog id="dlg-liberar">
+  <form id="form-liberar" method="dialog" novalidate>
+    <h2>Liberar equipo</h2>
+    <p class="suave" id="liberar-info"></p>
+    <p class="sub">Sale una licencia para la PC nueva con el mismo plan y el mismo vencimiento, y la de la PC vieja queda anulada: nunca funcionan las dos a la vez. En Verificados, sus finanzas guardadas en la nube aparecen en la PC nueva al activar.</p>
+    <label>Código de la PC nueva<input name="pc" placeholder="ABCD-EFGH-JKLM-NPQR" autocomplete="off" spellcheck="false" class="mono"></label>
+    <p class="error" id="liberar-error" role="alert" hidden></p>
+    <div class="pie">
+      <button type="button" class="boton" data-cerrar>Cancelar</button>
+      <button type="submit" class="boton principal" id="boton-liberar">Liberar y generar</button>
+    </div>
+  </form>
+  <div id="liberar-lista" hidden>
+    <h2>Licencia de la PC nueva</h2>
+    <p class="suave" id="liberar-lista-info"></p>
+    <textarea id="liberar-texto" class="mono" readonly rows="5"></textarea>
+    <p class="aviso" id="liberar-aviso" hidden></p>
+    <div class="pie">
+      <button type="button" class="boton" data-cerrar>Cerrar</button>
+      <button type="button" class="boton principal" id="copiar-liberada">Copiar</button>
+    </div>
+  </div>
+</dialog>
+
 <!-- Dialogo: cliente -->
 <dialog id="dlg-cliente">
   <form id="form-cliente" method="dialog" novalidate>
