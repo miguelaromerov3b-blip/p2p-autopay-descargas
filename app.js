@@ -116,27 +116,49 @@ function planElegido() {
   return opcion ? opcion.textContent.split("·")[0].trim() : "";
 }
 
+// Contacto de ventas de siempre; web_ajustes.contacto_ventas lo puede cambiar.
+const CONTACTO_FIJO = "@p2pautopay";
+
+// Pone el enlace en todos los botones de contacto (cabecera, cada app, Licencias
+// y el flotante). Cada boton puede nombrar su plan con data-contacto-plan; si no,
+// toma el elegido en el formulario. Solo los que tienen data-contacto-nombre
+// muestran el contacto como texto.
+function enlazarContacto(valor, plantilla) {
+  const armar = (el) => {
+    const plan = el.dataset.contactoPlan || planElegido();
+    return enlaceContacto(valor, plantilla.replace("{plan}", plan ? ` de ${plan}` : ""));
+  };
+  if (!armar(document.body)) return false;
+  document.querySelectorAll("[data-contacto]").forEach((el) => {
+    const contacto = armar(el);
+    el.href = contacto.href;
+    if ("contactoNombre" in el.dataset) el.textContent = contacto.texto;
+    el.hidden = false;
+  });
+  return true;
+}
+
+// Al pulsar, el mensaje toma el plan que el visitante tenga elegido en ese momento.
+let contactoActual = { valor: CONTACTO_FIJO, plantilla: MENSAJE_CONTACTO };
+function prepararContacto() {
+  enlazarContacto(contactoActual.valor, contactoActual.plantilla);
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("a[data-contacto]");
+    if (!el) return;
+    const plan = el.dataset.contactoPlan || planElegido();
+    const contacto = enlaceContacto(contactoActual.valor, contactoActual.plantilla.replace("{plan}", plan ? ` de ${plan}` : ""));
+    if (contacto) el.href = contacto.href;
+  });
+}
+
 async function cargarAjustes() {
   const filas = await leer("web_ajustes", "select=clave,valor");
   const ajustes = Object.fromEntries(filas.map((f) => [f.clave, f.valor]));
   if (ajustes.medios_pago) {
     document.querySelectorAll("[data-medios-pago]").forEach((el) => { el.textContent = ajustes.medios_pago; });
   }
-  if (!ajustes.contacto_ventas) return;
-  const plantilla = ajustes.mensaje_contacto || MENSAJE_CONTACTO;
-  const armar = () => {
-    const plan = planElegido();
-    return enlaceContacto(ajustes.contacto_ventas, plantilla.replace("{plan}", plan ? ` de ${plan}` : ""));
-  };
-  const contacto = armar();
-  if (!contacto) return;
-  document.querySelectorAll("[data-contacto]").forEach((el) => {
-    el.href = contacto.href;
-    el.textContent = contacto.texto;
-    // Al pulsar, el mensaje toma el plan que el visitante tenga elegido en ese momento.
-    el.addEventListener("click", () => { el.href = armar().href; });
-  });
-  document.getElementById("contacto-directo").hidden = false;
+  const nuevo = { valor: ajustes.contacto_ventas || CONTACTO_FIJO, plantilla: ajustes.mensaje_contacto || MENSAJE_CONTACTO };
+  if (enlazarContacto(nuevo.valor, nuevo.plantilla)) contactoActual = nuevo;
 }
 
 // Los botones de descarga bajan el instalador directo: de las versiones publicadas
@@ -205,19 +227,25 @@ async function mostrarTotalDescargas() {
 }
 
 // Novedades: las notas de cada version tal como se publican en GitHub, la mas
-// nueva arriba. Las lineas tecnicas o la que solo repite el numero no se muestran.
-const LINEA_INTERNA = /^versi[oó]n\s+\d|supabase|app_reportes|python|mantis|patron del correo/i;
+// nueva arriba, una lista por app. Los titulos, las lineas tecnicas y la que
+// solo repite el numero no se muestran.
+const LINEA_INTERNA = /^#|^versi[oó]n\s+\d|supabase|app_reportes|python|mantis|patron del correo/i;
+const MAX_NOTAS = 5;          // lineas por version
+const MAX_ANTERIORES = 6;     // versiones viejas en "Ver versiones anteriores"
+const MAX_LARGO = 320;        // letras por linea; las notas viejas eran largas
 
 function notasDe(version) {
   return String(version.body || "").split(/\r?\n/)
-    .map((l) => l.replace(/^\s*[-*]\s*/, "").trim())
-    .filter((l) => l && !LINEA_INTERNA.test(l));
+    .map((l) => l.replace(/^\s*[-*]\s*/, "").replace(/`/g, "").trim())
+    .filter((l) => l && !LINEA_INTERNA.test(l))
+    .slice(0, MAX_NOTAS)
+    .map((l) => (l.length > MAX_LARGO ? `${l.slice(0, l.lastIndexOf(" ", MAX_LARGO))}…` : l));
 }
 
 function tarjetaCambio(version, reciente) {
   const li = crear("li", reciente ? "cambio reciente" : "cambio");
   const cabeza = crear("div", "cambio-cabeza");
-  const numero = String(version.tag_name || "").replace(/^v/, "");
+  const numero = String(version.tag_name || "").replace(/^(verificados-)?v/, "");
   const fecha = new Date(version.published_at).toLocaleDateString("es-VE", { day: "numeric", month: "short", year: "numeric" });
   cabeza.append(crear("strong", null, `Versión ${numero}`), crear("span", "cambio-fecha", fecha));
   if (reciente) cabeza.append(crear("span", "nueva", "Nueva"));
@@ -227,21 +255,28 @@ function tarjetaCambio(version, reciente) {
   return li;
 }
 
-async function mostrarNovedades() {
-  const versiones = (await leerVersiones())
-    .filter((v) => !String(v.tag_name || "").startsWith("verificados-"))
+function pintarNovedades(versiones, app) {
+  const conNotas = versiones
     .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))
     .filter((v) => notasDe(v).length);
-  if (!versiones.length) return;
-  const recientes = versiones.slice(0, 3);
-  const viejas = versiones.slice(3);
-  document.getElementById("cambios-no-verificados")
-    .replaceChildren(...recientes.map((v, i) => tarjetaCambio(v, i === 0)));
-  const anteriores = document.getElementById("anteriores-no-verificados");
+  if (!conNotas.length) return;
+  const recientes = conNotas.slice(0, 3);
+  const viejas = conNotas.slice(3, 3 + MAX_ANTERIORES);
+  const lista = document.getElementById(`cambios-${app}`);
+  lista.replaceChildren(...recientes.map((v, i) => tarjetaCambio(v, i === 0)));
+  lista.hidden = false;
+  const anteriores = document.getElementById(`anteriores-${app}`);
   if (viejas.length) {
     anteriores.querySelector(".cambios").replaceChildren(...viejas.map((v) => tarjetaCambio(v, false)));
     anteriores.hidden = false;
   }
+}
+
+async function mostrarNovedades() {
+  const versiones = await leerVersiones();
+  const esVerificados = (v) => String(v.tag_name || "").startsWith("verificados-");
+  pintarNovedades(versiones.filter((v) => !esVerificados(v)), "no-verificados");
+  pintarNovedades(versiones.filter(esVerificados), "verificados");
 }
 
 // Al pulsar Descargar, el contador suma la descarga del visitante y le da la bienvenida.
@@ -308,5 +343,6 @@ function prepararSolicitud() {
 
 contarDescargas();
 elegirPlanAlPulsar();
+prepararContacto();
 prepararSolicitud();
 Promise.allSettled([enlazarInstalador(), mostrarTotalDescargas(), mostrarNovedades(), cargarPlanes(), cargarVideos(), cargarAjustes()]);
