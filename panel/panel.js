@@ -438,6 +438,9 @@
     if (["activa", "por-vencer", "vencida"].includes(e.tipo)) {
       lado.append(el("button", { type: "button", class: "boton pequeno principal", onclick: accion(() => abrirLicencia({ renovar: e })) }, "Renovar"));
     }
+    if (e.vigente && e.pc !== "*") {
+      lado.append(el("button", { type: "button", class: "boton pequeno", title: "Pasar la licencia a otra PC", onclick: accion(() => abrirLiberar(e)) }, "Liberar equipo"));
+    }
     if (e.vigente) {
       lado.append(el("button", { type: "button", class: "boton pequeno peligro", onclick: accion(() => anular(e)) }, "Anular"));
     }
@@ -499,11 +502,62 @@
   }
 
   async function reactivar(e) {
+    // la que se pasó a otra PC no vuelve: serían dos PCs con la misma licencia
+    if (D.licencias.some((l) => l.renueva_id === e.id && l.pedido === "cambio_pc" && l.estado !== "anulada")) {
+      return avisar("Esta licencia se pasó a otra PC. Usa Liberar equipo en la licencia nueva");
+    }
     const { error } = await sb.from("neg_licencias").update({ estado: "emitida" }).eq("id", e.id);
     if (error) return avisar("No se pudo reactivar: " + error.message);
     avisar("Licencia reactivada");
     cargar();
   }
+
+  // liberar equipo: la licencia pasa a otra PC y la vieja queda anulada
+  let liberando = null;
+  function abrirLiberar(e) {
+    liberando = e;
+    const f = $("#form-liberar");
+    f.reset();
+    f.hidden = false;
+    $("#liberar-lista").hidden = true;
+    mostrarError($("#liberar-error"), "");
+    $("#liberar-info").textContent = `${nombreCliente(e.cliente_id)} · ${NOMBRE_PLAN[e.plan] || e.plan} · PC actual ${e.pc} · ` +
+      (e.vence === ILIMITADA ? "sin vencimiento" : "vence el " + fechaCorta(e.vence));
+    $("#dlg-liberar").showModal();
+  }
+  $("#form-liberar").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const f = ev.target, boton = $("#boton-liberar"), err = $("#liberar-error");
+    const pc = f.elements.pc.value.trim();
+    if (!liberando) return;
+    if (!pc) return mostrarError(err, "Escribe el código de la PC nueva (sale en Ajustes → Licencia del programa)");
+    if (!confirm(`¿Pasar la licencia de ${nombreCliente(liberando.cliente_id)} a la PC ${pc.toUpperCase()}?\n\nLa licencia de la PC ${liberando.pc} queda anulada.`)) return;
+    mostrarError(err, "");
+    ocupado(boton, true, "Generando");
+    try {
+      const { data, error } = await sb.functions.invoke("neg-licencias", { body: { accion: "liberar", licencia_id: liberando.id, pc } });
+      if (error) {
+        let msg = "No se pudo liberar el equipo";
+        try { msg = (await error.context.json()).error || msg; } catch { /* sin detalle */ }
+        throw new Error(msg);
+      }
+      const lic = data.licencia;
+      f.hidden = true;
+      $("#liberar-lista").hidden = false;
+      $("#liberar-lista-info").textContent = `${nombreCliente(lic.cliente_id)} · PC ${lic.pc} · ` +
+        (lic.vence === ILIMITADA ? "sin vencimiento" : "vence el " + fechaCorta(lic.vence));
+      $("#liberar-texto").value = lic.licencia;
+      $("#liberar-aviso").textContent = data.aviso || "";
+      $("#liberar-aviso").hidden = !data.aviso;
+      $("#copiar-liberada").onclick = () => copiar(lic.licencia);
+      liberando = null;
+      cargar();
+    } catch (e) {
+      mostrarError(err, e.message || String(e));
+    } finally {
+      ocupado(boton, false);
+    }
+  });
 
   async function atenderSolicitud(s) {
     const { error } = await sb.from("web_solicitudes").update({ atendida: true }).eq("id", s.id);
