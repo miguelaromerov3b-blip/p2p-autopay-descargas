@@ -74,12 +74,27 @@ function elegirPlanAlPulsar() {
 }
 
 // La seccion de videos queda escondida hasta que haya al menos uno grabado:
-// solo se muestran los que ya tienen enlace de YouTube.
+// solo se muestran los que ya tienen enlace. Si el enlace es un .mp4 propio se
+// reproduce aqui mismo (portada: mismo nombre en .jpg); si es de YouTube, se abre alla.
+function reproductor(v) {
+  const tarjeta = crear("div", "video");
+  const pantalla = crear("video", "video-pantalla");
+  pantalla.src = v.youtube_url;
+  pantalla.poster = v.youtube_url.replace(/\.mp4$/, ".jpg");
+  pantalla.controls = true;
+  pantalla.preload = "none";
+  pantalla.playsInline = true;
+  pantalla.setAttribute("aria-label", v.titulo);
+  tarjeta.append(pantalla, crear("h3", null, v.titulo), crear("p", null, v.descripcion || ""));
+  return tarjeta;
+}
+
 async function cargarVideos() {
   const videos = (await leer("web_videos", "select=titulo,descripcion,youtube_url,duracion&order=orden"))
     .filter((v) => v.youtube_url);
   if (!videos.length) return;
   document.getElementById("lista-videos").replaceChildren(...videos.map((v) => {
+    if (v.youtube_url.endsWith(".mp4")) return reproductor(v);
     const tarjeta = crear("a", "video");
     tarjeta.href = v.youtube_url; tarjeta.target = "_blank"; tarjeta.rel = "noopener";
     const pantalla = crear("div", "video-pantalla");
