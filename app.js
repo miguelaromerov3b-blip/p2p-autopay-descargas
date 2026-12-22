@@ -73,35 +73,44 @@ function elegirPlanAlPulsar() {
   });
 }
 
-// La seccion de videos queda escondida hasta que haya al menos uno grabado:
-// solo se muestran los que ya tienen enlace. Si el enlace es un .mp4 propio se
-// reproduce aqui mismo (portada: mismo nombre en .jpg); si es de YouTube, se abre alla.
-function reproductor(v) {
-  const tarjeta = crear("div", "video");
+// Videos publicados en esta misma pagina (carpeta videos/, portada .jpg con el mismo nombre).
+// Si web_videos trae enlace de YouTube para uno, se muestra ese enlace en su lugar.
+const VIDEOS_PROPIOS = {
+  "instalar": "videos/1-instalar-y-configurar",
+  "primer-pago": "videos/2-tu-primer-pago",
+  "posicionamiento": "videos/3-posicionamiento-y-calculadora",
+  "telegram": "videos/4-telegram-y-revision",
+};
+
+function pantallaPropia(v) {
   const pantalla = crear("video", "video-pantalla");
-  pantalla.src = v.youtube_url;
-  pantalla.poster = v.youtube_url.replace(/\.mp4$/, ".jpg");
+  pantalla.src = `${VIDEOS_PROPIOS[v.id]}.mp4`;
+  pantalla.poster = `${VIDEOS_PROPIOS[v.id]}.jpg`;
   pantalla.controls = true;
   pantalla.preload = "none";
   pantalla.playsInline = true;
   pantalla.setAttribute("aria-label", v.titulo);
-  tarjeta.append(pantalla, crear("h3", null, v.titulo), crear("p", null, v.descripcion || ""));
-  return tarjeta;
+  return pantalla;
 }
 
+function pantallaYoutube(v) {
+  const pantalla = crear("div", "video-pantalla");
+  const boton = crear("span", "reproducir");
+  boton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>';
+  pantalla.append(boton, crear("span", "duracion", v.duracion || "Ver video"));
+  return pantalla;
+}
+
+// La seccion de videos queda escondida hasta que haya al menos uno para mostrar.
 async function cargarVideos() {
-  const videos = (await leer("web_videos", "select=titulo,descripcion,youtube_url,duracion&order=orden"))
-    .filter((v) => v.youtube_url);
+  const videos = (await leer("web_videos", "select=id,titulo,descripcion,youtube_url,duracion&order=orden"))
+    .filter((v) => v.youtube_url || VIDEOS_PROPIOS[v.id]);
   if (!videos.length) return;
   document.getElementById("lista-videos").replaceChildren(...videos.map((v) => {
-    if (v.youtube_url.endsWith(".mp4")) return reproductor(v);
-    const tarjeta = crear("a", "video");
-    tarjeta.href = v.youtube_url; tarjeta.target = "_blank"; tarjeta.rel = "noopener";
-    const pantalla = crear("div", "video-pantalla");
-    const boton = crear("span", "reproducir");
-    boton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>';
-    pantalla.append(boton, crear("span", "duracion", v.duracion || "Ver video"));
-    tarjeta.append(pantalla, crear("h3", null, v.titulo), crear("p", null, v.descripcion || ""));
+    const tarjeta = crear(v.youtube_url ? "a" : "div", "video");
+    if (v.youtube_url) { tarjeta.href = v.youtube_url; tarjeta.target = "_blank"; tarjeta.rel = "noopener"; }
+    tarjeta.append(v.youtube_url ? pantallaYoutube(v) : pantallaPropia(v),
+      crear("h3", null, v.titulo), crear("p", null, v.descripcion || ""));
     return tarjeta;
   }));
   document.getElementById("videos").hidden = false;
