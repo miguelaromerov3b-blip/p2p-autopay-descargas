@@ -1,6 +1,6 @@
 // Datos de la pagina desde Supabase (proyecto "p2pautopay", tablas web_*).
 // La llave publicable solo puede leer planes, videos y ajustes, y solo puede
-// insertar solicitudes y descargas: no lee lo que mandan otros visitantes.
+// insertar descargas: no lee lo que mandan otros visitantes.
 // Si Supabase no responde, la pagina se queda con el contenido escrito en el HTML.
 const SUPABASE_URL = "https://zgkicomjnrgtjhnjtrxm.supabase.co/rest/v1";
 const SUPABASE_LLAVE = "sb_publishable_N-SIwaLCYvcD2CBh2HO9MA_suMsJFWW";
@@ -117,24 +117,20 @@ async function cargarVideos() {
   document.querySelectorAll("[data-menu-videos]").forEach((el) => { el.hidden = false; });
 }
 
-// Convierte el contacto de ventas en un enlace que abre el chat con un mensaje ya
-// escrito, para que el dueño sepa que le escriben por P2P AutoPay:
-// "@usuario" o "t.me/usuario" -> Telegram; un telefono -> WhatsApp; un correo -> correo.
+// Convierte el contacto de ventas ("@usuario" o "t.me/usuario") en un enlace que abre
+// el chat con un mensaje ya escrito. Telegram es el unico contacto para licencias:
+// cualquier otro valor se ignora y queda CONTACTO_FIJO.
 const MENSAJE_CONTACTO = "Hola, vengo de la página de P2P AutoPay y quiero información sobre la licencia{plan}.";
 
 function enlaceContacto(valor, mensaje) {
   const texto = String(valor).trim();
   const escrito = encodeURIComponent(mensaje);
   const telegram = /^(?:@|(?:https?:\/\/)?t\.me\/)([A-Za-z0-9_]{4,})$/.exec(texto);
-  if (telegram) return { href: `https://t.me/${telegram[1]}?text=${escrito}`, texto: `Telegram @${telegram[1]}` };
-  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(texto)) return { href: `mailto:${texto}?subject=${escrito}`, texto };
-  const digitos = texto.replace(/\D/g, "");
-  if (/^\+?[\d\s().-]+$/.test(texto) && digitos.length >= 10)
-    return { href: `https://wa.me/${digitos}?text=${escrito}`, texto: `WhatsApp ${texto}` };
+  if (telegram) return { href: `https://t.me/${telegram[1]}?text=${escrito}` };
   return null;
 }
 
-// Nombre del plan elegido en el formulario ("No verificados", "Verificados").
+// Nombre del plan elegido en Licencias ("No verificados", "Verificados").
 function planElegido() {
   const opcion = document.getElementById("solicitud-plan")?.selectedOptions[0];
   return opcion ? opcion.textContent.split("·")[0].trim() : "";
@@ -145,33 +141,31 @@ const CONTACTO_FIJO = "@p2pautopay";
 
 // Pone el enlace en todos los botones de contacto (cabecera, cada app, Licencias
 // y el flotante). Cada boton puede nombrar su plan con data-contacto-plan; si no,
-// toma el elegido en el formulario. Solo los que tienen data-contacto-nombre
-// muestran el contacto como texto.
-function enlazarContacto(valor, plantilla) {
-  const armar = (el) => {
-    const plan = el.dataset.contactoPlan || planElegido();
-    return enlaceContacto(valor, plantilla.replace("{plan}", plan ? ` de ${plan}` : ""));
-  };
-  if (!armar(document.body)) return false;
-  document.querySelectorAll("[data-contacto]").forEach((el) => {
-    const contacto = armar(el);
-    el.href = contacto.href;
-    if ("contactoNombre" in el.dataset) el.textContent = contacto.texto;
-    el.hidden = false;
-  });
-  return true;
+// toma el elegido en Licencias. El de Licencias (data-contacto-solicitud) agrega
+// el codigo de la PC si el visitante lo escribio.
+let contactoActual = { valor: CONTACTO_FIJO, plantilla: MENSAJE_CONTACTO };
+
+function enlaceDe(el, { valor, plantilla }) {
+  const plan = el.dataset.contactoPlan || planElegido();
+  let mensaje = plantilla.replace("{plan}", plan ? ` de ${plan}` : "");
+  const codigo = document.getElementById("solicitud-codigo").value.trim().toUpperCase();
+  if ("contactoSolicitud" in el.dataset && codigo) mensaje += ` El código de mi PC es ${codigo}.`;
+  return enlaceContacto(valor, mensaje);
 }
 
-// Al pulsar, el mensaje toma el plan que el visitante tenga elegido en ese momento.
-let contactoActual = { valor: CONTACTO_FIJO, plantilla: MENSAJE_CONTACTO };
+function enlazarContacto(nuevo) {
+  if (!enlaceDe(document.body, nuevo)) return;
+  contactoActual = nuevo;
+  document.querySelectorAll("[data-contacto]").forEach((el) => { el.href = enlaceDe(el, nuevo).href; });
+}
+
+// Al pulsar, el mensaje toma el plan y el codigo que haya en ese momento.
 function prepararContacto() {
-  enlazarContacto(contactoActual.valor, contactoActual.plantilla);
+  enlazarContacto(contactoActual);
+  document.getElementById("solicitud").addEventListener("input", () => enlazarContacto(contactoActual));
   document.addEventListener("click", (e) => {
     const el = e.target.closest("a[data-contacto]");
-    if (!el) return;
-    const plan = el.dataset.contactoPlan || planElegido();
-    const contacto = enlaceContacto(contactoActual.valor, contactoActual.plantilla.replace("{plan}", plan ? ` de ${plan}` : ""));
-    if (contacto) el.href = contacto.href;
+    if (el) el.href = enlaceDe(el, contactoActual).href;
   });
 }
 
@@ -197,8 +191,7 @@ async function cargarAjustes() {
     document.querySelectorAll("[data-medios-pago]").forEach((el) => { el.textContent = ajustes.medios_pago; });
   }
   mostrarOrdenesPagadas(ajustes.ordenes_pagadas, ajustes.ordenes_pagadas_fecha);
-  const nuevo = { valor: ajustes.contacto_ventas || CONTACTO_FIJO, plantilla: ajustes.mensaje_contacto || MENSAJE_CONTACTO };
-  if (enlazarContacto(nuevo.valor, nuevo.plantilla)) contactoActual = nuevo;
+  enlazarContacto({ valor: ajustes.contacto_ventas || CONTACTO_FIJO, plantilla: ajustes.mensaje_contacto || MENSAJE_CONTACTO });
 }
 
 // Los botones de descarga bajan el instalador directo: de las versiones publicadas
@@ -344,45 +337,7 @@ function contarDescargas() {
   });
 }
 
-function prepararSolicitud() {
-  const form = document.getElementById("solicitud");
-  const aviso = document.getElementById("solicitud-aviso");
-  const boton = form.querySelector("button");
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!form.checkValidity()) { form.reportValidity(); return; }
-    const datos = new FormData(form);
-    const codigo = String(datos.get("codigo_pc") || "").trim().toUpperCase();
-    if (codigo && !/^[A-Z0-9]{4}(-[A-Z0-9]{4}){3}$/.test(codigo)) {
-      aviso.textContent = "El código de la PC tiene la forma ABCD-1234-EFGH-5678. Lo ves en Ajustes → Licencia.";
-      aviso.dataset.tipo = "error";
-      return;
-    }
-    boton.disabled = true;
-    aviso.textContent = "Enviando…";
-    aviso.dataset.tipo = "";
-    try {
-      await insertar("web_solicitudes", {
-        nombre: String(datos.get("nombre")).trim(),
-        contacto: String(datos.get("contacto")).trim(),
-        plan: datos.get("plan") || null,
-        codigo_pc: codigo || null,
-        mensaje: String(datos.get("mensaje") || "").trim() || null,
-      });
-      form.reset();
-      aviso.textContent = "Listo, recibimos tu solicitud. Te escribimos por el contacto que dejaste.";
-      aviso.dataset.tipo = "ok";
-    } catch {
-      aviso.textContent = "No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.";
-      aviso.dataset.tipo = "error";
-    } finally {
-      boton.disabled = false;
-    }
-  });
-}
-
 contarDescargas();
 elegirPlanAlPulsar();
 prepararContacto();
-prepararSolicitud();
 Promise.allSettled([enlazarInstalador(), mostrarTotalDescargas(), mostrarNovedades(), cargarPlanes(), cargarVideos(), cargarAjustes()]);

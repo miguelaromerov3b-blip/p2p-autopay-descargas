@@ -552,8 +552,6 @@ a.video:hover .reproducir { transform: scale(1.06); }
 .compra-texto h3 { font-size: 22px; }
 .compra-texto p { color: var(--crema-suave); font-size: 15px; }
 .medios-pago b { color: var(--crema); }
-.contacto-directo { display: grid; gap: 10px; justify-items: start; }
-.contacto-directo[hidden] { display: none; }
 .formulario { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-width: 0; }
 .formulario label { display: grid; gap: 6px; font-size: 13px; color: var(--crema-suave); min-width: 0; }
 .formulario .ancho { grid-column: 1 / -1; }
@@ -1180,20 +1178,16 @@ a.video:hover .reproducir { transform: scale(1.06); }
       <div class="compra">
         <div class="compra-texto">
           <h3>Cómo funciona la compra</h3>
-          <p>Abre el programa, ve a Ajustes → Licencia y copia el código de tu PC. Déjanos tus datos y te escribimos para el pago. Al pagar te enviamos la licencia para pegar en "Activar licencia".</p>
+          <p>Abre el programa, ve a Ajustes → Licencia y copia el código de tu PC. Escríbenos por Telegram con ese código y te decimos cómo pagar. Al pagar te enviamos la licencia para pegar en "Activar licencia".</p>
           <p class="medios-pago"><b>Puedes pagar con:</b> <span data-medios-pago>USDT por Binance, pago móvil o transferencia bancaria en bolívares</span>.</p>
-          <p class="contacto-directo" id="contacto-directo">¿Prefieres escribir directo? <a class="boton boton-principal" href="https://t.me/p2pautopay" target="_blank" rel="noopener" data-contacto data-contacto-nombre>Telegram @p2pautopay</a></p>
         </div>
-        <form class="formulario" id="solicitud" novalidate>
-          <label for="solicitud-nombre">Nombre<input id="solicitud-nombre" name="nombre" required minlength="2" maxlength="80" autocomplete="name"></label>
-          <label for="solicitud-contacto">Telegram, WhatsApp o correo<input id="solicitud-contacto" name="contacto" required minlength="3" maxlength="120" placeholder="@usuario o +58 412…"></label>
-          <label for="solicitud-plan">Plan<select id="solicitud-plan" name="plan">
+        <div class="formulario" id="solicitud">
+          <label for="solicitud-plan">Plan<select id="solicitud-plan">
             <option value="ilimitada" selected>No verificados · $80 pago único</option><option value="verificados">Verificados · $100 al mes</option>
           </select></label>
-          <label for="solicitud-codigo"><span>Código de tu PC <span class="opcional">(opcional)</span></span><input id="solicitud-codigo" name="codigo_pc" maxlength="19" placeholder="ABCD-1234-EFGH-5678" autocomplete="off" spellcheck="false"></label>
-          <label for="solicitud-mensaje" class="ancho"><span>Mensaje <span class="opcional">(opcional)</span></span><textarea id="solicitud-mensaje" name="mensaje" rows="2" maxlength="500"></textarea></label>
-          <div class="ancho fila-enviar"><button class="boton boton-principal" type="submit">Pedir licencia</button><p id="solicitud-aviso" class="aviso" role="status" aria-live="polite"></p></div>
-        </form>
+          <label for="solicitud-codigo"><span>Código de tu PC <span class="opcional">(opcional)</span></span><input id="solicitud-codigo" maxlength="19" placeholder="ABCD-1234-EFGH-5678" autocomplete="off" spellcheck="false"></label>
+          <div class="ancho fila-enviar"><a class="boton boton-principal" href="https://t.me/p2pautopay" target="_blank" rel="noopener" data-contacto data-contacto-solicitud>Pedir licencia por Telegram</a><p class="aviso">Se abre el chat de <b>@p2pautopay</b> con tu mensaje ya escrito. Es el único contacto para licencias.</p></div>
+        </div>
       </div>
     </div>
   </section>
@@ -1236,7 +1230,7 @@ a.video:hover .reproducir { transform: scale(1.06); }
     <p>Letra Unbounded bajo licencia SIL Open Font License.</p>
   </div>
 </footer>
-<script src="app.js?v=14" defer></script>
+<script src="app.js?v=15" defer></script>
 <script src="escena.js?v=2" defer></script>
 
 </body>
