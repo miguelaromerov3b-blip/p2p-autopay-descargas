@@ -1,5 +1,5 @@
 ﻿Términos de uso de P2PAutoPay
-Versión del 15 de diciembre de 2026
+Versión del 24 de diciembre de 2026
 
 1. Aceptación
 
@@ -32,7 +32,7 @@ El Titular te da una licencia personal, no exclusiva e intransferible para usar 
 
 Tú inicias sesión por tu cuenta en tu banco y en Binance, en la ventana del navegador que abre el Programa. P2PAutoPay no recibe, no guarda y no envía tu usuario ni tu contraseña de banco ni de Binance.
 
-Para pagar por ti, el Programa necesita los códigos que tu banco pide en cada transferencia, como la contraseña de operaciones, o el correo donde llega la clave temporal con su contraseña de aplicación. Los escribes tú en el Programa cada vez que lo abres. Quedan solo en la memoria de tu computadora, nunca en el disco ni en servidores del Titular, y se borran al cerrar el Programa.
+Para pagar por ti, el Programa necesita leer los códigos que tu banco te manda al correo para confirmar las transferencias. Para eso escribes una vez en el Programa tu correo y una contraseña de aplicación de ese correo (no tu contraseña normal). Quedan guardados solo en tu computadora, con la contraseña cifrada con tu cuenta de Windows, nunca en servidores del Titular, y puedes quitarlos cuando quieras. Las preguntas de seguridad de tu banco que escribas en el Programa, con sus respuestas, también quedan guardadas solo en tu computadora, con las respuestas cifradas con tu cuenta de Windows, y puedes borrarlas cuando quieras. Los códigos que el Programa lee del correo quedan solo en la memoria de tu computadora y se borran al cerrar el Programa.
 
 - Todo lo que el Programa hace en esas sesiones ocurre en tu computadora y con tu autorización. Nada pasa por servidores del Titular.
 - Eres el único responsable de proteger tu computadora, tus sesiones, tus códigos de verificación (2FA, claves temporales) y el acceso físico a tu equipo.
