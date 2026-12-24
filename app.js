@@ -30,47 +30,20 @@ function crear(etiqueta, clase, texto) {
 }
 
 function precio(plan) {
-  if (plan.precio_usdt == null) return "Por definir";
   return `$${Number(plan.precio_usdt).toLocaleString("es-VE", { maximumFractionDigits: 2 })}`;
 }
 
+// Precio y periodo de cada version, en la portada, en las tarjetas y en la lista de Licencias.
+const PLANES_WEB = ["ilimitada", "verificados"];
 async function cargarPlanes() {
-  const planes = await leer("web_planes", "select=id,nombre,precio_usdt,periodo,nota,detalle,destacado,proximamente&order=orden");
-  const caja = document.getElementById("planes");
-  const lista = document.getElementById("solicitud-plan");
-  if (!planes.length) return;
-  if (caja) caja.replaceChildren(...planes.map((p) => {
-    const tarjeta = crear("article", p.proximamente ? "plan proximamente" : p.destacado ? "plan destacado" : "plan");
-    const cabeza = crear("div", "plan-cabeza");
-    cabeza.append(crear("h3", null, p.nombre));
-    if (p.proximamente) cabeza.append(crear("span", "sello", "Próximamente"));
-    const linea = crear("p", "precio");
-    linea.append(crear("strong", null, precio(p)), crear("span", null, p.periodo || ""));
-    const boton = crear("a", p.proximamente ? "boton boton-secundario" : "boton boton-principal",
-      p.proximamente ? "Avísame cuando salga" : "Pedir mi licencia");
-    boton.href = "#solicitud";
-    boton.dataset.plan = p.id;
-    tarjeta.append(cabeza, linea, crear("p", "plan-nota", p.nota || ""), crear("p", "plan-detalle", p.detalle || ""), boton);
-    return tarjeta;
-  }));
-  lista.replaceChildren(...planes.map((p) => {
-    const extra = p.proximamente ? " (lista de espera)" : "";
-    const op = crear("option", null, `${p.nombre} · ${precio(p)} ${p.periodo || ""}${extra}`);
-    op.value = p.id;
-    if (p.destacado) op.selected = true;
-    return op;
-  }));
-}
-
-// Los botones de cada plan (en Licencias y en Descargar) bajan al formulario
-// con ese plan ya elegido.
-function elegirPlanAlPulsar() {
-  document.addEventListener("click", (e) => {
-    const boton = e.target.closest("a[data-plan]");
-    if (!boton) return;
-    const lista = document.getElementById("solicitud-plan");
-    if ([...lista.options].some((o) => o.value === boton.dataset.plan)) lista.value = boton.dataset.plan;
-  });
+  const planes = (await leer("web_planes", "select=id,nombre,precio_usdt,periodo&order=orden"))
+    .filter((p) => PLANES_WEB.includes(p.id) && p.precio_usdt != null);
+  for (const p of planes) {
+    document.querySelectorAll(`[data-precio="${p.id}"]`).forEach((el) => { el.textContent = precio(p); });
+    document.querySelectorAll(`[data-periodo="${p.id}"]`).forEach((el) => { el.textContent = p.periodo || ""; });
+    const opcion = document.querySelector(`#solicitud-plan option[value="${p.id}"]`);
+    if (opcion) opcion.textContent = `${p.nombre} · ${precio(p)} ${p.periodo || ""}`;
+  }
 }
 
 // Videos publicados en esta misma pagina (carpeta videos/, portada .jpg con el mismo nombre).
@@ -82,39 +55,23 @@ const VIDEOS_PROPIOS = {
   "telegram": "videos/4-telegram-y-revision",
 };
 
-function pantallaPropia(v) {
-  const pantalla = crear("video", "video-pantalla");
-  pantalla.src = `${VIDEOS_PROPIOS[v.id]}.mp4`;
-  pantalla.poster = `${VIDEOS_PROPIOS[v.id]}.jpg`;
-  pantalla.controls = true;
-  pantalla.preload = "none";
-  pantalla.playsInline = true;
-  pantalla.setAttribute("aria-label", v.titulo);
-  return pantalla;
-}
-
-function pantallaYoutube(v) {
-  const pantalla = crear("div", "video-pantalla");
-  const boton = crear("span", "reproducir");
-  boton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>';
-  pantalla.append(boton, crear("span", "duracion", v.duracion || "Ver video"));
-  return pantalla;
-}
-
-// La seccion de videos queda escondida hasta que haya al menos uno para mostrar.
+// Los cuatro videos ya vienen en el HTML; el que tenga youtube_url se cambia por su enlace.
 async function cargarVideos() {
-  const videos = (await leer("web_videos", "select=id,titulo,descripcion,youtube_url,duracion&order=orden"))
-    .filter((v) => v.youtube_url || VIDEOS_PROPIOS[v.id]);
-  if (!videos.length) return;
-  document.getElementById("lista-videos").replaceChildren(...videos.map((v) => {
-    const tarjeta = crear(v.youtube_url ? "a" : "div", "video");
-    if (v.youtube_url) { tarjeta.href = v.youtube_url; tarjeta.target = "_blank"; tarjeta.rel = "noopener"; }
-    tarjeta.append(v.youtube_url ? pantallaYoutube(v) : pantallaPropia(v),
-      crear("h3", null, v.titulo), crear("p", null, v.descripcion || ""));
-    return tarjeta;
-  }));
-  document.getElementById("videos").hidden = false;
-  document.querySelectorAll("[data-menu-videos]").forEach((el) => { el.hidden = false; });
+  const videos = (await leer("web_videos", "select=id,titulo,youtube_url&order=orden"))
+    .filter((v) => VIDEOS_PROPIOS[v.id] && v.youtube_url);
+  for (const v of videos) {
+    const video = document.querySelector(`#lista-videos video[src="${VIDEOS_PROPIOS[v.id]}.mp4"]`);
+    if (!video) continue;
+    const enlace = crear("a");
+    enlace.href = v.youtube_url;
+    enlace.target = "_blank";
+    enlace.rel = "noopener";
+    const portada = crear("img");
+    portada.src = video.poster;
+    portada.alt = `Ver en YouTube: ${v.titulo}`;
+    enlace.append(portada);
+    video.replaceWith(enlace);
+  }
 }
 
 // Convierte el contacto de ventas ("@usuario" o "t.me/usuario") en un enlace que abre
@@ -141,12 +98,14 @@ const CONTACTO_FIJO = "@p2pautopay";
 
 // Pone el enlace en todos los botones de contacto (cabecera, cada app, Licencias
 // y el flotante). Cada boton puede nombrar su plan con data-contacto-plan; si no,
-// toma el elegido en Licencias. El de Licencias (data-contacto-solicitud) agrega
+// toma el elegido en Licencias (que sigue a la version que se esta viendo). Los de
+// servicio al cliente traen su mensaje en data-mensaje. El de Licencias (data-contacto-solicitud) agrega
 // el codigo de la PC si el visitante lo escribio.
 let contactoActual = { valor: CONTACTO_FIJO, plantilla: MENSAJE_CONTACTO };
 
 function enlaceDe(el, { valor, plantilla }) {
   const plan = el.dataset.contactoPlan || planElegido();
+  if (el.dataset.mensaje) return enlaceContacto(valor, el.dataset.mensaje.replace("{version}", plan));
   let mensaje = plantilla.replace("{plan}", plan ? ` de ${plan}` : "");
   const codigo = document.getElementById("solicitud-codigo").value.trim().toUpperCase();
   if ("contactoSolicitud" in el.dataset && codigo) mensaje += ` El código de mi PC es ${codigo}.`;
@@ -163,6 +122,7 @@ function enlazarContacto(nuevo) {
 function prepararContacto() {
   enlazarContacto(contactoActual);
   document.getElementById("solicitud").addEventListener("input", () => enlazarContacto(contactoActual));
+  document.addEventListener("edicion", () => setTimeout(() => enlazarContacto(contactoActual)));
   document.addEventListener("click", (e) => {
     const el = e.target.closest("a[data-contacto]");
     if (el) el.href = enlaceDe(el, contactoActual).href;
@@ -217,25 +177,6 @@ async function enlazarInstalador() {
   }
 }
 
-// Total publico de descargas: suma lo que GitHub cuenta de cada .exe publicado,
-// en todas las versiones. Si GitHub no responde, el contador queda escondido.
-let totalDescargas = 0;
-
-function pintarDescargas(total, animar) {
-  const siguiente = (total + 1).toLocaleString("es-VE");
-  document.querySelectorAll("[data-siguiente]").forEach((el) => { el.textContent = siguiente; });
-  const cifras = document.querySelectorAll("[data-descargas]");
-  const poner = (n) => cifras.forEach((el) => { el.textContent = n.toLocaleString("es-VE"); });
-  if (!animar || matchMedia("(prefers-reduced-motion: reduce)").matches) { poner(total); return; }
-  const inicio = performance.now();
-  const paso = (ahora) => {
-    const t = Math.min(1, (ahora - inicio) / 1200);
-    poner(Math.round(total * (1 - (1 - t) ** 3)));
-    if (t < 1) requestAnimationFrame(paso);
-  };
-  requestAnimationFrame(paso);
-}
-
 // Todas las versiones publicadas (una sola consulta a GitHub para el contador
 // y para las novedades).
 let versionesPublicadas = null;
@@ -249,14 +190,16 @@ function leerVersiones() {
   return versionesPublicadas;
 }
 
+// Total publico de descargas: suma lo que GitHub cuenta de cada .exe publicado,
+// en todas las versiones. Si GitHub no responde, el contador queda escondido.
 async function mostrarTotalDescargas() {
   const versiones = await leerVersiones();
-  totalDescargas = versiones.flatMap((v) => v.assets || [])
+  const total = versiones.flatMap((v) => v.assets || [])
     .filter((a) => a.name.toLowerCase().endsWith(".exe"))
     .reduce((suma, a) => suma + (a.download_count || 0), 0);
-  if (!totalDescargas) return;
+  if (!total) return;
+  document.querySelectorAll("[data-descargas]").forEach((el) => { el.textContent = total.toLocaleString("es-VE"); });
   document.querySelectorAll("[data-contador]").forEach((el) => { el.hidden = false; });
-  pintarDescargas(totalDescargas, true);
 }
 
 // Novedades: las notas de cada version tal como se publican en GitHub, la mas
@@ -312,32 +255,14 @@ async function mostrarNovedades() {
   pintarNovedades(versiones.filter(esVerificados), "verificados");
 }
 
-// Al pulsar Descargar, el contador suma la descarga del visitante y le da la bienvenida.
-let yaSumada = false;
-function sumarMiDescarga() {
-  if (yaSumada || !totalDescargas) return;
-  yaSumada = true;
-  totalDescargas += 1;
-  pintarDescargas(totalDescargas, false);
-  document.querySelectorAll("[data-impulso]").forEach((el) => {
-    el.textContent = `¡Bienvenido! Eres la descarga número ${totalDescargas.toLocaleString("es-VE")}.`;
-  });
-  document.querySelectorAll("[data-descargas]").forEach((el) => {
-    el.classList.add("sube");
-    setTimeout(() => el.classList.remove("sube"), 300);
-  });
-}
-
 function contarDescargas() {
   document.querySelectorAll("a[data-descarga]").forEach((a) => {
     a.addEventListener("click", () => {
-      sumarMiDescarga();
       insertar("web_descargas", { origen: a.dataset.descarga }, { keepalive: true }).catch(() => {});
     });
   });
 }
 
 contarDescargas();
-elegirPlanAlPulsar();
 prepararContacto();
 Promise.allSettled([enlazarInstalador(), mostrarTotalDescargas(), mostrarNovedades(), cargarPlanes(), cargarVideos(), cargarAjustes()]);
