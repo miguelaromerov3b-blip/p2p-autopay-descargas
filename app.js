@@ -175,12 +175,28 @@ function prepararContacto() {
   });
 }
 
+// Ordenes que el bot ha pagado de verdad. La cifra sale de web_ajustes
+// (ordenes_pagadas = numero entero, ordenes_pagadas_fecha = AAAA-MM-DD);
+// sin una cifra valida, la linea queda escondida.
+function mostrarOrdenesPagadas(cifra, fecha) {
+  const total = Number(cifra);
+  if (!Number.isInteger(total) || total <= 0) return;
+  const dia = /^\d{4}-\d{2}-\d{2}$/.test(fecha || "") ? new Date(`${fecha}T12:00:00`) : null;
+  document.querySelectorAll("[data-ordenes]").forEach((el) => {
+    el.querySelector("[data-ordenes-cifra]").textContent = total.toLocaleString("es-VE");
+    el.querySelector("[data-ordenes-fecha]").textContent = dia
+      ? `Contadas hasta el ${dia.toLocaleDateString("es-VE", { day: "numeric", month: "long", year: "numeric" })}` : "";
+    el.hidden = false;
+  });
+}
+
 async function cargarAjustes() {
   const filas = await leer("web_ajustes", "select=clave,valor");
   const ajustes = Object.fromEntries(filas.map((f) => [f.clave, f.valor]));
   if (ajustes.medios_pago) {
     document.querySelectorAll("[data-medios-pago]").forEach((el) => { el.textContent = ajustes.medios_pago; });
   }
+  mostrarOrdenesPagadas(ajustes.ordenes_pagadas, ajustes.ordenes_pagadas_fecha);
   const nuevo = { valor: ajustes.contacto_ventas || CONTACTO_FIJO, plantilla: ajustes.mensaje_contacto || MENSAJE_CONTACTO };
   if (enlazarContacto(nuevo.valor, nuevo.plantilla)) contactoActual = nuevo;
 }

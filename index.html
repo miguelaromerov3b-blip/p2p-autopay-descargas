@@ -3,12 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>P2PAutoPay</title>
+<title>P2P AutoPay: bot de pagos para Binance P2P en Venezuela</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="P2PAutoPay automatiza tu P2P de Binance USDT/VES: paga por Banesco o Mercantil, sube el comprobante, marca la orden y vigila el puesto de tu anuncio.">
-<meta property="og:title" content="P2PAutoPay: tu P2P en piloto automático">
-<meta property="og:description" content="Pagos automáticos por Banesco y Mercantil, comprobante en Binance en segundos y lectura del mercado en vivo. Programa para Windows.">
-<meta property="og:image" content="img/posicionamiento.png">
+<meta name="description" content="Bot de pagos automáticos para Binance P2P en Venezuela. Paga tus compras por Banesco o Mercantil, sube el comprobante, cuida tu anuncio y revisa en tu banco que te pagaron antes de que liberes.">
+<link rel="canonical" href="https://p2pautopay.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="P2P AutoPay">
+<meta property="og:url" content="https://p2pautopay.com/">
+<meta property="og:locale" content="es_VE">
+<meta property="og:title" content="P2P AutoPay: tu P2P en piloto automático">
+<meta property="og:description" content="Paga tus compras por Banesco o Mercantil y revisa en tu banco que te pagaron antes de que liberes. Programa para Windows.">
+<meta property="og:image" content="https://p2pautopay.com/img/posicionamiento.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "name": "P2P AutoPay",
+   "alternateName": [
+    "P2PAutoPay",
+    "p2pautopay.com"
+   ],
+   "url": "https://p2pautopay.com/",
+   "inLanguage": "es"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "P2P AutoPay",
+   "alternateName": "P2PAutoPay",
+   "url": "https://p2pautopay.com/",
+   "image": "https://p2pautopay.com/img/posicionamiento.png",
+   "operatingSystem": "Windows 10, Windows 11",
+   "applicationCategory": "FinanceApplication",
+   "description": "Bot de pagos automáticos para Binance P2P en Venezuela (USDT/VES): paga por Banesco o Mercantil, sube el comprobante y cuida el puesto de tu anuncio.",
+   "offers": [
+    {
+     "@type": "Offer",
+     "name": "No verificados",
+     "price": "80",
+     "priceCurrency": "USD",
+     "description": "Pago único"
+    },
+    {
+     "@type": "Offer",
+     "name": "Verificados",
+     "price": "100",
+     "priceCurrency": "USD",
+     "description": "Al mes"
+    }
+   ]
+  }
+ ]
+}
+</script>
 <link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <style>
 /* Plan: una sola noche de mesa de operaciones. Fondo oscuro de marca, el naranja del
@@ -360,6 +408,21 @@ p { margin: 0; }
 .garantias svg { width: 22px; height: 22px; flex-shrink: 0; margin-top: 2px; stroke: var(--verde); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Capturas */
+/* Ventas: el bot busca el pago del comprador en el banco antes de liberar */
+.hero .destacado { margin-top: 20px; max-width: 34em; padding: 14px 18px; border-left: 3px solid var(--verde); border-radius: 0 12px 12px 0; background: var(--noche-2); font-size: 15px; color: var(--crema-suave); }
+.destacado b { display: block; color: var(--crema); font-size: 17px; }
+.destacado a { color: var(--ambar); text-underline-offset: 3px; }
+.prueba { margin-top: 22px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.prueba strong { font-family: var(--display); font-size: 40px; line-height: 1; color: var(--verde); font-variant-numeric: tabular-nums; }
+.prueba span { font-size: 14px; line-height: 1.4; color: var(--crema-suave); }
+.prueba small { display: block; font-size: 13px; color: var(--tenue); }
+.prueba[hidden] { display: none; }
+.venta-pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.venta-pasos li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 10px; font-size: 14px; color: var(--crema-suave); }
+.venta-pasos b { color: var(--crema); font-weight: 600; }
+.venta-pasos li > b, .venta-pasos .estado { white-space: nowrap; }
+.venta-pasos .hallado { border-color: color-mix(in srgb, var(--verde) 55%, transparent); background: color-mix(in srgb, var(--verde) 9%, transparent); }
+.venta-boton { display: block; margin-top: 12px; padding: 12px; border-radius: 10px; text-align: center; background: var(--naranja); color: var(--noche); font-weight: 700; font-size: 14px; }
 .captura { display: grid; grid-template-columns: .8fr 1.2fr; gap: 48px; align-items: center; }
 .captura + .captura { margin-top: 72px; }
 .captura.invertida { grid-template-columns: 1.2fr .8fr; }
@@ -545,6 +608,9 @@ a.video:hover .reproducir { transform: scale(1.06); }
   .barra-acciones { margin-left: auto; }
 }
 @media (max-width: 600px) {
+  .barra .marca { font-size: 15px; gap: 7px; }
+  .barra .marca img { width: 26px; height: 26px; }
+  .barra .envoltura { gap: 12px; }
   .boton-tg span, .tg-flotante span { display: none; }
   .tg-flotante { padding: 15px; }
   .hero { padding-block: 44px 36px; }
@@ -599,6 +665,8 @@ a.video:hover .reproducir { transform: scale(1.06); }
         <p class="etiqueta">Binance P2P · USDT / VES · Windows</p>
         <h1 style="margin-top:16px">Tu P2P en <em>piloto automático</em>.</h1>
         <p class="bajada">P2PAutoPay son <a href="#equipo" class="enlace-banco">seis bots que trabajan para ti</a>: uno lee el mercado, otro cuida el puesto de tu anuncio, otro paga por Banesco o Mercantil y otro te avisa por Telegram. Tú diriges; los bots trabajan.</p>
+        <p class="destacado"><b>Revisa en tu banco que te pagaron antes de que liberes.</b> Cuando vendes, el bot busca el pago en tu Banesco y te avisa. Solo en <a href="#ventas">Verificados</a>.</p>
+        <p class="prueba" data-ordenes hidden><strong data-ordenes-cifra></strong><span>órdenes reales pagadas por el bot<small data-ordenes-fecha></small></span></p>
         <div class="acciones">
           <a class="boton boton-principal" href="#descargar">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
@@ -874,6 +942,25 @@ a.video:hover .reproducir { transform: scale(1.06); }
           </div>
         </div>
       </div>
+      <div class="captura" id="ventas">
+        <div class="captura-texto">
+          <p class="etiqueta">Ventas · Solo en Verificados</p>
+          <h3>Sabes que te pagaron antes de soltar tus USDT.</h3>
+          <p>Cuando el comprador marca la orden como pagada, el bot busca ese monto en los movimientos de tu Banesco. Si llegó, te lo dice con su referencia. Si no aparece, te avisa para que no liberes a ciegas.</p>
+          <p>Tú tienes la última palabra: liberas con tu código de Google, desde el programa o desde Telegram.</p>
+        </div>
+        <div class="app app-posicion" aria-label="Pantalla de una venta con el pago encontrado en el banco (ejemplo)" role="img">
+          <div class="app-cuerpo" aria-hidden="true">
+            <div class="app-titulo"><b>Venta de 100 USDT</b><span class="pildora"><i></i>Leyendo Banesco</span></div>
+            <ol class="venta-pasos">
+              <li><span>El comprador marcó <b>pagado</b></span><b>101.350,00 Bs</b></li>
+              <li class="hallado"><span>Pago encontrado en tu banco<br>Ref. 0047382210</span><span class="estado e-ok">Llegó</span></li>
+              <li><span>Tu código de Google</span><b>••••••</b></li>
+            </ol>
+            <span class="venta-boton">Liberar 100 USDT</span>
+          </div>
+        </div>
+      </div>
       <p class="nota-ejemplo">Pantallas de ejemplo con datos ficticios.</p>
     </div>
   </section>
@@ -1030,7 +1117,7 @@ a.video:hover .reproducir { transform: scale(1.06); }
           <p class="app-precio"><strong>$100</strong><span>al mes</span></p>
           <div class="app-bloque">
             <h4>Lo que trae</h4>
-            <ul class="app-lista"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Todo lo de la versión No verificados, unificado en un solo sistema</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><b>Conectada directo con Binance:</b> las órdenes llegan al instante, sin esperar a que cargue la página</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><b>Módulo de finanzas:</b> el Bot 7, el Contador, lleva tus saldos en Bs y USDT, cada ciclo, tu ganancia y tu ROI, y te lo exporta a Excel</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Bots que compiten en la lista de comerciantes verificados, donde el cliente paga mejor</span></li></ul>
+            <ul class="app-lista"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Todo lo de la versión No verificados, unificado en un solo sistema</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><b>Conectada directo con Binance:</b> las órdenes llegan al instante, sin esperar a que cargue la página</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><b>Revisa tu banco antes de liberar:</b> busca en Banesco el pago de cada venta y te avisa si llegó</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><b>Módulo de finanzas:</b> el Bot 7, el Contador, lleva tus saldos en Bs y USDT, cada ciclo, tu ganancia y tu ROI, y te lo exporta a Excel</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Bots que compiten en la lista de comerciantes verificados, donde el cliente paga mejor</span></li></ul>
           </div>
           <div class="app-bloque">
             <h4>Sus ventajas</h4>
@@ -1121,6 +1208,7 @@ a.video:hover .reproducir { transform: scale(1.06); }
         <details><summary>¿Qué necesito para usarlo?</summary><p>Una PC con Windows 10 u 11 de 64 bits y 4 GB de RAM, Google Chrome instalado, una cuenta de Binance y una cuenta en Banesco o Mercantil desde donde se hacen los pagos. Mira los <a href="#requisitos">requisitos completos</a>.</p></details>
         <details><summary>¿El programa guarda mis contraseñas?</summary><p>No. Tú inicias sesión en el banco y en Binance dentro de la ventana de Chrome del bot. Los códigos de pago se escriben al abrir el programa y se borran al cerrarlo.</p></details>
         <details><summary>¿Qué pasa si un pago falla?</summary><p>La orden pasa a Revisión, te llega un aviso y la cola sigue con la siguiente. Nada se paga dos veces.</p></details>
+        <details><summary>Cuando vendo, ¿cómo sé que me pagaron?</summary><p>La versión Verificados busca el pago en los movimientos de tu Banesco y te muestra la referencia. Tú decides y liberas con tu código de Google. El bot nunca libera sin ti.</p></details>
         <details><summary>Windows dice que protegió mi PC. ¿Es seguro?</summary><p>Sí. Ese aviso sale porque el instalador todavía no tiene firma digital, no porque tenga algo malo. Pulsa "Más información" y luego "Ejecutar de todas formas". Mira los <a href="#aviso-windows">pasos con detalle</a>.</p></details>
         <details><summary>¿Puedo usar la misma licencia en dos PCs?</summary><p>No. Cada licencia va atada al código de una PC. Si cambias de equipo, escríbenos y la pasamos.</p></details>
         <details><summary>¿Cómo se actualiza?</summary><p>Al abrir, el programa revisa si hay versión nueva y te ofrece actualizar con un clic. No tienes que volver a descargar nada.</p></details>
@@ -1148,7 +1236,7 @@ a.video:hover .reproducir { transform: scale(1.06); }
     <p>Letra Unbounded bajo licencia SIL Open Font License.</p>
   </div>
 </footer>
-<script src="app.js?v=13" defer></script>
+<script src="app.js?v=14" defer></script>
 <script src="escena.js?v=2" defer></script>
 
 </body>
