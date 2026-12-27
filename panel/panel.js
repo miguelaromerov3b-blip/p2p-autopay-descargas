@@ -49,6 +49,10 @@
   const hoy = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas" }).format(new Date());
   const aFecha = (iso) => { const [a, m, d] = iso.slice(0, 10).split("-").map(Number); return Date.UTC(a, m - 1, d); };
   const diasEntre = (desde, hasta) => Math.round((aFecha(hasta) - aFecha(desde)) / 86400000);
+  const fechaHora = (iso) => new Intl.DateTimeFormat("es-VE", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Caracas" }).format(new Date(iso));
+  /** "vence el 28 dic. 2026", o con la hora si es una prueba de 24 h. */
+  const venceTexto = (l) => l.vence === ILIMITADA ? "sin vencimiento"
+    : l.vence_hora ? "prueba gratis, vence el " + fechaHora(l.vence_hora) : "vence el " + fechaCorta(l.vence);
   const fechaCorta = (iso) => new Intl.DateTimeFormat("es-VE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(aFecha(iso));
   const usd = (n) => "$" + Number(n || 0).toLocaleString("es-VE", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   const mesClave = (iso) => iso.slice(0, 7);
@@ -281,7 +285,9 @@
     const h = hoy();
     return D.licencias.map((l) => {
       const ilimitada = l.vence === ILIMITADA;
-      const dias = l.vence ? diasEntre(h, l.vence) : null;
+      // prueba de 24 h: vence a una hora exacta (vence_hora)
+      const horas = l.vence_hora ? Math.ceil((Date.parse(l.vence_hora) - Date.now()) / 3600000) : null;
+      const dias = horas !== null ? (horas > 0 ? 0 : -1) : l.vence ? diasEntre(h, l.vence) : null;
       let tipo;
       if (l.estado === "anulada") tipo = "anulada";
       else if (reemplazadas.has(l.id)) tipo = "renovada";
@@ -291,7 +297,7 @@
       else if (dias <= 7) tipo = "por-vencer";
       else tipo = "activa";
       const vigente = ["activa", "por-vencer", "ilimitada"].includes(tipo);
-      return { ...l, dias, tipo, vigente, uso: uso(l) };
+      return { ...l, dias, horas, tipo, vigente, uso: uso(l) };
     });
   }
 
@@ -319,8 +325,10 @@
     switch (e.tipo) {
       case "ilimitada": return el("span", { class: "chip siempre" }, "Ilimitada");
       case "activa": return el("span", { class: "chip bien" }, `${e.dias} días`);
-      case "por-vencer": return el("span", { class: "chip alerta" }, e.dias === 0 ? "Vence hoy" : e.dias === 1 ? "Vence mañana" : `Vence en ${e.dias} días`);
-      case "vencida": return el("span", { class: "chip mal" }, `Venció hace ${-e.dias} ${-e.dias === 1 ? "día" : "días"}`);
+      case "por-vencer": if (e.horas !== null) return el("span", { class: "chip alerta" }, `Prueba: quedan ${e.horas} h`);
+        return el("span", { class: "chip alerta" }, e.dias === 0 ? "Vence hoy" : e.dias === 1 ? "Vence mañana" : `Vence en ${e.dias} días`);
+      case "vencida": if (e.horas !== null) return el("span", { class: "chip mal" }, "Prueba terminada");
+        return el("span", { class: "chip mal" }, `Venció hace ${-e.dias} ${-e.dias === 1 ? "día" : "días"}`);
       case "renovada": return el("span", { class: "chip gris" }, "Renovada");
       case "anulada": return el("span", { class: "chip gris" }, "Anulada");
       default: return el("span", { class: "chip gris" }, "Sin fecha");
@@ -447,7 +455,7 @@
     if (e.tipo === "anulada") {
       lado.append(el("button", { type: "button", class: "boton pequeno", onclick: accion(() => reactivar(e)) }, "Reactivar"));
     }
-    const vence = e.tipo === "ilimitada" ? "sin vencimiento" : e.vence ? "vence " + fechaCorta(e.vence) : "";
+    const vence = e.tipo === "ilimitada" ? "sin vencimiento" : e.vence ? venceTexto(e) : "";
     return el("li", {},
       el("div", {},
         el("div", { class: "titulo" }, cliente?.nombre || "Sin dueño"),
@@ -522,7 +530,7 @@
     $("#liberar-lista").hidden = true;
     mostrarError($("#liberar-error"), "");
     $("#liberar-info").textContent = `${nombreCliente(e.cliente_id)} · ${NOMBRE_PLAN[e.plan] || e.plan} · PC actual ${e.pc} · ` +
-      (e.vence === ILIMITADA ? "sin vencimiento" : "vence el " + fechaCorta(e.vence));
+      venceTexto(e);
     $("#dlg-liberar").showModal();
   }
   $("#form-liberar").addEventListener("submit", async (ev) => {
@@ -545,7 +553,7 @@
       f.hidden = true;
       $("#liberar-lista").hidden = false;
       $("#liberar-lista-info").textContent = `${nombreCliente(lic.cliente_id)} · PC ${lic.pc} · ` +
-        (lic.vence === ILIMITADA ? "sin vencimiento" : "vence el " + fechaCorta(lic.vence));
+        venceTexto(lic);
       $("#liberar-texto").value = lic.licencia;
       $("#liberar-aviso").textContent = data.aviso || "";
       $("#liberar-aviso").hidden = !data.aviso;
@@ -590,18 +598,21 @@
   function precioSugerido() {
     const plan = fl.plan.value;
     const dur = fl.duracion.value;
-    if (plan === "dueno_verificados" || plan === "dueno" || plan === "prueba") return 0;
+    if (plan === "dueno_verificados" || plan === "dueno" || plan.startsWith("prueba")) return 0;
     if (plan === "verificados") return dur === "ilimitada" ? "" : PRECIO.verificados * Number(dur);
     return renovando ? "" : PRECIO.no_verificados;
   }
   function actualizarMonto() {
-    // persona de prueba: siempre 1 mes y sin pago
-    const prueba = fl.plan.value === "prueba";
+    // persona de prueba: 1 mes (o 24 horas) y sin pago
+    const prueba = fl.plan.value.startsWith("prueba");
+    const de24 = fl.plan.value.startsWith("prueba_24h");
     const mensual = prueba || fl.plan.value === "verificados";
     if (mensual) fl.duracion.value = "1";
     for (const r of $$("[name=duracion]", fl)) r.disabled = mensual && r.value !== "1";
+    $("#fs-duracion").hidden = de24;
     $("#fs-pago").hidden = prueba;
-    $("#nota-prueba").hidden = !prueba;
+    $("#nota-prueba").hidden = !prueba || de24;
+    $("#nota-prueba-24h").hidden = !de24;
   }
   fl.plan.addEventListener("change", actualizarMonto);
   for (const r of $$("[name=duracion]", fl)) r.addEventListener("change", actualizarMonto);
@@ -667,7 +678,9 @@
     const nombre = fl.nombre.value.trim();
     const contacto = fl.contacto.value.trim() || null;
     const plan = fl.plan.value;
-    const venta = monto > 0 && plan !== "prueba" ? { monto_usd: monto, metodo: fl.metodo.value, nota: fl.nota.value.trim() } : null;
+    const de24 = plan.startsWith("prueba_24h");
+    const edicionVieja = renovando?.licencia?.startsWith("P2PV1.") ? "verificados" : undefined;
+    const venta = monto > 0 && !plan.startsWith("prueba") ? { monto_usd: monto, metodo: fl.metodo.value, nota: fl.nota.value.trim() } : null;
 
     const boton = $("#boton-generar");
     emitiendoLicencia = true;
@@ -687,9 +700,12 @@
         $("#cliente-nuevo").hidden = true;
       }
       const cuerpo = {
-        accion: "emitir", cliente_id: Number(clienteId), pc, plan: plan === "dueno_verificados" ? "dueno" : plan,
-        edicion: plan === "dueno_verificados" ? "verificados" : undefined,
-        ilimitada: dur === "ilimitada", meses: dur === "ilimitada" ? null : Number(dur),
+        accion: "emitir", cliente_id: Number(clienteId), pc,
+        plan: plan === "dueno_verificados" ? "dueno" : de24 ? "prueba" : plan,
+        edicion: plan === "dueno_verificados" || plan === "prueba_24h_verificados" ? "verificados"
+          : (plan === "prueba" || plan === "dueno") ? edicionVieja : undefined,
+        horas: de24 ? 24 : undefined,
+        ilimitada: !de24 && dur === "ilimitada", meses: de24 || dur === "ilimitada" ? null : Number(dur),
         renueva_id: renuevaId,
         venta,
       };
@@ -703,7 +719,7 @@
       fl.hidden = true;
       $("#licencia-lista").hidden = false;
       $("#licencia-lista-info").textContent = `${nombreCliente(lic.cliente_id)} · PC ${lic.pc} · ` +
-        (lic.vence === ILIMITADA ? "sin vencimiento" : "vence el " + fechaCorta(lic.vence));
+        venceTexto(lic);
       $("#licencia-texto").value = lic.licencia;
       $("#licencia-aviso").textContent = data.aviso || "";
       $("#licencia-aviso").hidden = !data.aviso;

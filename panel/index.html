@@ -166,7 +166,7 @@
       <label>Código de su PC<input name="pc" placeholder="ABCD-EFGH-JKLM-NPQR" autocomplete="off" spellcheck="false" class="mono"></label>
     </div>
     <p id="renovar-info" class="sub" hidden></p>
-    <fieldset>
+    <fieldset id="fs-duracion">
       <legend>Duración</legend>
       <div class="opciones" id="opc-duracion">
         <label><input type="radio" name="duracion" value="1" checked><span>1 mes</span></label>
@@ -181,9 +181,12 @@
         <option value="no_verificados">No verificados</option>
         <option value="verificados">Verificados</option>
         <option value="prueba">Persona de prueba (1 mes, gratis)</option>
+        <option value="prueba_24h">Prueba gratis 24 horas (No verificados)</option>
+        <option value="prueba_24h_verificados">Prueba gratis 24 horas (Verificados)</option>
         <option value="dueno">Mía (dueño)</option><option value="dueno_verificados">Mía (Verificados)</option>
       </select>
     </label>
+    <p class="sub" id="nota-prueba-24h" hidden>Dura 24 horas exactas desde que la generas y no lleva pago. Al terminar, el bot deja de trabajar hasta que active una licencia pagada.</p>
     <p class="sub" id="nota-prueba" hidden>Dura 1 mes y no lleva pago. Si quieres que siga probando, la renuevas tú cuando le toque.</p>
     <fieldset id="fs-pago">
       <legend>Pago recibido (opcional)</legend>
