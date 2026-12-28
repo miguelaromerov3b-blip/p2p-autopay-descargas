@@ -10,7 +10,7 @@
   const SUPABASE_KEY = "sb_publishable_N-SIwaLCYvcD2CBh2HO9MA_suMsJFWW";
   const ILIMITADA = "9999-12-31";
   const PRECIO = { no_verificados: 80, verificados: 100, prueba: 0, dueno: 0 };
-  const NOMBRE_PLAN = { no_verificados: "No verificados", verificados: "Verificados", prueba: "Persona de prueba", dueno: "Dueño", otro: "Otro" };
+  const NOMBRE_PLAN = { no_verificados: "No verificados", verificados: "Verificados", prueba: "Prueba gratis", dueno: "Dueño", otro: "Otro" };
 
   // ids de web_planes (formulario de la pagina) -> plan y duracion del panel
   const PLAN_WEB = {
@@ -49,6 +49,13 @@
   const hoy = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas" }).format(new Date());
   const aFecha = (iso) => { const [a, m, d] = iso.slice(0, 10).split("-").map(Number); return Date.UTC(a, m - 1, d); };
   const diasEntre = (desde, hasta) => Math.round((aFecha(hasta) - aFecha(desde)) / 86400000);
+  const fechaHora = (iso) => new Intl.DateTimeFormat("es-VE", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Caracas" }).format(new Date(iso));
+  /** "vence el 28 dic. 2026", o con la hora si es una prueba de 24 h. */
+  /** Plan con su app cuando no es obvio: "Prueba gratis · Verificados". */
+  const nombrePlan = (l) => (NOMBRE_PLAN[l.plan] || l.plan) +
+    ((l.plan === "prueba" || l.plan === "dueno") ? (l.licencia?.startsWith("P2PV1.") ? " · Verificados" : " · No verificados") : "");
+  const venceTexto = (l) => l.vence === ILIMITADA ? "sin vencimiento"
+    : l.vence_hora ? "vence el " + fechaHora(l.vence_hora) : "vence el " + fechaCorta(l.vence);
   const fechaCorta = (iso) => new Intl.DateTimeFormat("es-VE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(aFecha(iso));
   const usd = (n) => "$" + Number(n || 0).toLocaleString("es-VE", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   const mesClave = (iso) => iso.slice(0, 7);
@@ -281,7 +288,9 @@
     const h = hoy();
     return D.licencias.map((l) => {
       const ilimitada = l.vence === ILIMITADA;
-      const dias = l.vence ? diasEntre(h, l.vence) : null;
+      // prueba de 24 h: vence a una hora exacta (vence_hora)
+      const horas = l.vence_hora ? Math.ceil((Date.parse(l.vence_hora) - Date.now()) / 3600000) : null;
+      const dias = horas !== null ? (horas > 0 ? Math.floor(horas / 24) : -1) : l.vence ? diasEntre(h, l.vence) : null;
       let tipo;
       if (l.estado === "anulada") tipo = "anulada";
       else if (reemplazadas.has(l.id)) tipo = "renovada";
@@ -291,7 +300,7 @@
       else if (dias <= 7) tipo = "por-vencer";
       else tipo = "activa";
       const vigente = ["activa", "por-vencer", "ilimitada"].includes(tipo);
-      return { ...l, dias, tipo, vigente, uso: uso(l) };
+      return { ...l, dias, horas, tipo, vigente, uso: uso(l) };
     });
   }
 
@@ -318,9 +327,11 @@
   function chipDias(e) {
     switch (e.tipo) {
       case "ilimitada": return el("span", { class: "chip siempre" }, "Ilimitada");
-      case "activa": return el("span", { class: "chip bien" }, `${e.dias} días`);
-      case "por-vencer": return el("span", { class: "chip alerta" }, e.dias === 0 ? "Vence hoy" : e.dias === 1 ? "Vence mañana" : `Vence en ${e.dias} días`);
-      case "vencida": return el("span", { class: "chip mal" }, `Venció hace ${-e.dias} ${-e.dias === 1 ? "día" : "días"}`);
+      case "activa": case "por-vencer": if (e.horas !== null) return el("span", { class: "chip " + (e.horas <= 48 ? "alerta" : "bien") }, e.horas <= 48 ? `Prueba: quedan ${e.horas} h` : `Prueba: ${e.dias} días`);
+        if (e.tipo === "activa") return el("span", { class: "chip bien" }, `${e.dias} días`);
+        return el("span", { class: "chip alerta" }, e.dias === 0 ? "Vence hoy" : e.dias === 1 ? "Vence mañana" : `Vence en ${e.dias} días`);
+      case "vencida": if (e.horas !== null) return el("span", { class: "chip mal" }, "Prueba terminada");
+        return el("span", { class: "chip mal" }, `Venció hace ${-e.dias} ${-e.dias === 1 ? "día" : "días"}`);
       case "renovada": return el("span", { class: "chip gris" }, "Renovada");
       case "anulada": return el("span", { class: "chip gris" }, "Anulada");
       default: return el("span", { class: "chip gris" }, "Sin fecha");
@@ -447,11 +458,11 @@
     if (e.tipo === "anulada") {
       lado.append(el("button", { type: "button", class: "boton pequeno", onclick: accion(() => reactivar(e)) }, "Reactivar"));
     }
-    const vence = e.tipo === "ilimitada" ? "sin vencimiento" : e.vence ? "vence " + fechaCorta(e.vence) : "";
+    const vence = e.tipo === "ilimitada" ? "sin vencimiento" : e.vence ? venceTexto(e) : "";
     return el("li", {},
       el("div", {},
         el("div", { class: "titulo" }, cliente?.nombre || "Sin dueño"),
-        el("div", { class: "detalle" }, [`PC ${e.pc}`, NOMBRE_PLAN[e.plan] || e.plan, vence, cliente?.contacto].filter(Boolean).join(" · ")),
+        el("div", { class: "detalle" }, [`PC ${e.pc}`, nombrePlan(e), vence, cliente?.contacto].filter(Boolean).join(" · ")),
         e.uso ? el("div", { class: "detalle" }, `Abierta ${haceCuanto(e.uso.ultima)}` + (e.uso.version ? ` · versión ${e.uso.version}` : "")) : null),
       lado);
   }
@@ -521,8 +532,8 @@
     f.hidden = false;
     $("#liberar-lista").hidden = true;
     mostrarError($("#liberar-error"), "");
-    $("#liberar-info").textContent = `${nombreCliente(e.cliente_id)} · ${NOMBRE_PLAN[e.plan] || e.plan} · PC actual ${e.pc} · ` +
-      (e.vence === ILIMITADA ? "sin vencimiento" : "vence el " + fechaCorta(e.vence));
+    $("#liberar-info").textContent = `${nombreCliente(e.cliente_id)} · ${nombrePlan(e)} · PC actual ${e.pc} · ` +
+      venceTexto(e);
     $("#dlg-liberar").showModal();
   }
   $("#form-liberar").addEventListener("submit", async (ev) => {
@@ -545,7 +556,7 @@
       f.hidden = true;
       $("#liberar-lista").hidden = false;
       $("#liberar-lista-info").textContent = `${nombreCliente(lic.cliente_id)} · PC ${lic.pc} · ` +
-        (lic.vence === ILIMITADA ? "sin vencimiento" : "vence el " + fechaCorta(lic.vence));
+        venceTexto(lic);
       $("#liberar-texto").value = lic.licencia;
       $("#liberar-aviso").textContent = data.aviso || "";
       $("#liberar-aviso").hidden = !data.aviso;
@@ -587,24 +598,43 @@
     if (emitiendoLicencia) ev.preventDefault();
   });
 
+  // El plan sale de dos opciones: tipo (venta, prueba gratis o mia) y app.
+  // prueba_dias: prueba gratis que vence a la hora exacta (dias x 24 h).
+  function planActual() {
+    const tipo = fl.tipo.value, v = fl.app.value === "v";
+    if (tipo === "prueba") return v ? "prueba_dias_verificados" : "prueba_dias";
+    if (tipo === "mia") return v ? "dueno_verificados" : "dueno";
+    return v ? "verificados" : "no_verificados";
+  }
+  function ponerPlan(plan, verificados = false) {
+    const v = verificados || plan === "verificados" || plan.endsWith("_verificados");
+    fl.tipo.value = plan.startsWith("prueba") ? "prueba" : plan.startsWith("dueno") ? "mia" : "venta";
+    fl.app.value = v ? "v" : "nv";
+  }
+  function diasPrueba() {
+    const d = fl.dias.value === "otro" ? Number(fl.dias_otro.value) : Number(fl.dias.value);
+    return Number.isInteger(d) && d >= 1 && d <= 60 ? d : null;
+  }
   function precioSugerido() {
-    const plan = fl.plan.value;
+    const plan = planActual();
     const dur = fl.duracion.value;
-    if (plan === "dueno_verificados" || plan === "dueno" || plan === "prueba") return 0;
+    if (plan === "dueno_verificados" || plan === "dueno" || plan.startsWith("prueba")) return 0;
     if (plan === "verificados") return dur === "ilimitada" ? "" : PRECIO.verificados * Number(dur);
     return renovando ? "" : PRECIO.no_verificados;
   }
   function actualizarMonto() {
-    // persona de prueba: siempre 1 mes y sin pago
-    const prueba = fl.plan.value === "prueba";
-    const mensual = prueba || fl.plan.value === "verificados";
+    // prueba gratis: dias a elegir y sin pago; Verificados de venta: siempre 1 mes
+    const plan = planActual();
+    const prueba = plan.startsWith("prueba");
+    const mensual = plan === "verificados";
     if (mensual) fl.duracion.value = "1";
     for (const r of $$("[name=duracion]", fl)) r.disabled = mensual && r.value !== "1";
+    $("#fs-duracion").hidden = prueba;
+    $("#fs-dias").hidden = !prueba;
+    $("#dias-otro").hidden = fl.dias.value !== "otro";
     $("#fs-pago").hidden = prueba;
-    $("#nota-prueba").hidden = !prueba;
   }
-  fl.plan.addEventListener("change", actualizarMonto);
-  for (const r of $$("[name=duracion]", fl)) r.addEventListener("change", actualizarMonto);
+  for (const r of $$("[name=tipo], [name=app], [name=duracion], [name=dias]", fl)) r.addEventListener("change", actualizarMonto);
   $("#sel-cliente").addEventListener("change", () => {
     $("#cliente-nuevo").hidden = $("#sel-cliente").value !== "nuevo";
   });
@@ -624,8 +654,7 @@
     if (renovar) {
       $("#renovar-info").textContent = `${nombreCliente(renovar.cliente_id)} · PC ${renovar.pc} · ` +
         (renovar.dias >= 0 ? `le quedan ${renovar.dias} días: se suman a los nuevos` : "ya venció: cuenta desde hoy");
-      fl.plan.value = renovar.plan === "dueno" && renovar.licencia?.startsWith("P2PV1.")
-        ? "dueno_verificados" : renovar.plan;
+      ponerPlan(renovar.plan, renovar.licencia?.startsWith("P2PV1."));
       if (renovar.vence === ILIMITADA) fl.duracion.value = "ilimitada";
       if (renovar.meses && [1, 3, 6, 12].includes(renovar.meses)) fl.duracion.value = String(renovar.meses);
     } else if (solicitud) {
@@ -634,12 +663,12 @@
       fl.contacto.value = solicitud.contacto || "";
       fl.pc.value = solicitud.codigo_pc || "";
       const pw = PLAN_WEB[solicitud.plan];
-      if (pw) fl.plan.value = pw.plan;
+      if (pw) ponerPlan(pw.plan);
     } else {
       fl.cliente_id.value = D.clientes.length ? String(D.clientes[0].id) : "nuevo";
     }
     $("#cliente-nuevo").hidden = fl.cliente_id.value !== "nuevo";
-    if (fl.plan.value === "no_verificados" && !renovar) fl.duracion.value = "ilimitada";
+    if (planActual() === "no_verificados" && !renovar) fl.duracion.value = "ilimitada";
     if (solicitud && PLAN_WEB[solicitud.plan]) fl.duracion.value = PLAN_WEB[solicitud.plan].duracion;
     actualizarMonto();
     $("#dlg-licencia").showModal();
@@ -666,8 +695,11 @@
     const renuevaId = renovando ? renovando.id : null;
     const nombre = fl.nombre.value.trim();
     const contacto = fl.contacto.value.trim() || null;
-    const plan = fl.plan.value;
-    const venta = monto > 0 && plan !== "prueba" ? { monto_usd: monto, metodo: fl.metodo.value, nota: fl.nota.value.trim() } : null;
+    const plan = planActual();
+    const prueba = plan.startsWith("prueba");
+    const dias = prueba ? diasPrueba() : null;
+    if (prueba && dias === null) return mostrarError(err, "Elige cuántos días dura la prueba (de 1 a 60)");
+    const venta = monto > 0 && !plan.startsWith("prueba") ? { monto_usd: monto, metodo: fl.metodo.value, nota: fl.nota.value.trim() } : null;
 
     const boton = $("#boton-generar");
     emitiendoLicencia = true;
@@ -687,9 +719,11 @@
         $("#cliente-nuevo").hidden = true;
       }
       const cuerpo = {
-        accion: "emitir", cliente_id: Number(clienteId), pc, plan: plan === "dueno_verificados" ? "dueno" : plan,
-        edicion: plan === "dueno_verificados" ? "verificados" : undefined,
-        ilimitada: dur === "ilimitada", meses: dur === "ilimitada" ? null : Number(dur),
+        accion: "emitir", cliente_id: Number(clienteId), pc,
+        plan: plan.startsWith("dueno") ? "dueno" : prueba ? "prueba" : plan,
+        edicion: plan.endsWith("_verificados") ? "verificados" : undefined,
+        dias: prueba ? dias : undefined,
+        ilimitada: !prueba && dur === "ilimitada", meses: prueba || dur === "ilimitada" ? null : Number(dur),
         renueva_id: renuevaId,
         venta,
       };
@@ -703,7 +737,7 @@
       fl.hidden = true;
       $("#licencia-lista").hidden = false;
       $("#licencia-lista-info").textContent = `${nombreCliente(lic.cliente_id)} · PC ${lic.pc} · ` +
-        (lic.vence === ILIMITADA ? "sin vencimiento" : "vence el " + fechaCorta(lic.vence));
+        venceTexto(lic);
       $("#licencia-texto").value = lic.licencia;
       $("#licencia-aviso").textContent = data.aviso || "";
       $("#licencia-aviso").hidden = !data.aviso;

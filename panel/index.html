@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#101820">
 <title>Negocio · P2PAutoPay</title>
 <link rel="icon" href="icono.svg" type="image/svg+xml">
-<link rel="stylesheet" href="panel.css?v=3">
+<link rel="stylesheet" href="panel.css?v=5">
 </head>
 <body>
 <div id="cargando" class="pantalla-centro"><span class="giro" aria-hidden="true"></span><span class="sr">Cargando</span></div>
@@ -166,9 +166,24 @@
       <label>Código de su PC<input name="pc" placeholder="ABCD-EFGH-JKLM-NPQR" autocomplete="off" spellcheck="false" class="mono"></label>
     </div>
     <p id="renovar-info" class="sub" hidden></p>
-    <fieldset>
+    <fieldset class="op">
+      <legend>Tipo de licencia</legend>
+      <div>
+        <label><input type="radio" name="tipo" value="venta" checked><span>Venta</span></label>
+        <label><input type="radio" name="tipo" value="prueba"><span>Prueba gratis</span></label>
+        <label><input type="radio" name="tipo" value="mia"><span>Mía</span></label>
+      </div>
+    </fieldset>
+    <fieldset class="op">
+      <legend>App</legend>
+      <div>
+        <label><input type="radio" name="app" value="nv" checked><span>No verificados</span></label>
+        <label><input type="radio" name="app" value="v"><span>Verificados</span></label>
+      </div>
+    </fieldset>
+    <fieldset id="fs-duracion" class="op">
       <legend>Duración</legend>
-      <div class="opciones" id="opc-duracion">
+      <div id="opc-duracion">
         <label><input type="radio" name="duracion" value="1" checked><span>1 mes</span></label>
         <label><input type="radio" name="duracion" value="3"><span>3 meses</span></label>
         <label><input type="radio" name="duracion" value="6"><span>6 meses</span></label>
@@ -176,15 +191,18 @@
         <label><input type="radio" name="duracion" value="ilimitada"><span>Ilimitada</span></label>
       </div>
     </fieldset>
-    <label>Plan
-      <select name="plan">
-        <option value="no_verificados">No verificados</option>
-        <option value="verificados">Verificados</option>
-        <option value="prueba">Persona de prueba (1 mes, gratis)</option>
-        <option value="dueno">Mía (dueño)</option><option value="dueno_verificados">Mía (Verificados)</option>
-      </select>
-    </label>
-    <p class="sub" id="nota-prueba" hidden>Dura 1 mes y no lleva pago. Si quieres que siga probando, la renuevas tú cuando le toque.</p>
+    <fieldset id="fs-dias" class="op" hidden>
+      <legend>¿Cuántos días dura la prueba?</legend>
+      <div>
+        <label><input type="radio" name="dias" value="1" checked><span>1 día</span></label>
+        <label><input type="radio" name="dias" value="3"><span>3 días</span></label>
+        <label><input type="radio" name="dias" value="7"><span>7 días</span></label>
+        <label><input type="radio" name="dias" value="15"><span>15 días</span></label>
+        <label><input type="radio" name="dias" value="otro"><span>Otro</span></label>
+      </div>
+      <label id="dias-otro" hidden>Días de prueba (1 a 60)<input name="dias_otro" type="number" min="1" max="60" step="1" inputmode="numeric"></label>
+      <p class="sub" id="nota-prueba">Cuenta desde que la generas, hora por hora (1 día = 24 horas). No lleva pago. Al terminar, el bot deja de trabajar hasta que active una licencia pagada.</p>
+    </fieldset>
     <fieldset id="fs-pago">
       <legend>Pago recibido (opcional)</legend>
       <p class="suave">Déjalo vacío si no has recibido un pago. No se registra una venta.</p>
@@ -307,7 +325,7 @@
 
 <script src="vendor/supabase-2.119.0.js"></script>
 <script src="panel-model.js?v=10"></script>
-<script src="panel.js?v=13"></script>
+<script src="panel.js?v=14"></script>
 </body>
 </html>
 
