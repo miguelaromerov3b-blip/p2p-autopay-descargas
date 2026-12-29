@@ -110,3 +110,8 @@ h1,h2,h3,.btn,.marca,.precio strong,.b-t b,.ed button{font-family:Unbounded,syst
 .enl{display:grid;gap:8px}.flota{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:19;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 20px;border-radius:26px;background:var(--cr);color:var(--n);font-weight:700;font-size:16px;text-decoration:none;box-shadow:0 0 0 2px var(--n),0 6px 20px rgba(0,0,0,.35);transition:transform .2s,opacity .2s,visibility .2s}.flota.oculta{opacity:0;visibility:hidden}.flota:hover{transform:translateY(-3px)}
 @media(max-width:860px){.cambios{grid-template-columns:minmax(0,1fr)}.flota{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:0 16px}footer{padding-bottom:92px}.soli{padding:20px}}
 @media print{.flota{display:none}}
+
+/* Semana gratis: franja antes de los precios (p2pautopay.com/#prueba) */
+.prueba{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 48px;align-items:center;margin-bottom:56px;padding:30px;background:var(--n3);border-radius:20px}.prueba h3{font-size:clamp(22px,2.4vw,30px)}.prueba p{margin-top:8px;max-width:58ch}.prueba .acc{margin:0}.btn.nar{background:#ff7a45}.btn.dor{background:#f5b544}
+@media(max-width:1000px){.prueba{grid-template-columns:minmax(0,1fr);padding:24px 20px}}
+@media(max-width:480px){.prueba .btn{width:100%}}
