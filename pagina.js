@@ -46,7 +46,7 @@ F.oninput=act;cap.oninput=act;F.onsubmit=e=>e.preventDefault();act();new Interse
 const $=q=>document.getElementById(q);
 function ed(v){document.documentElement.dataset.ed=v?'v':'n';B=v?BV:BN;N=v?7:6;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===v));document.dispatchEvent(new CustomEvent('edicion',{detail:v?'v':'n'}));
 $('t1').textContent=(v?'Siete':'Seis')+' bots atienden tu P2P';
-$('t2').textContent=v?'Conectados directo con Binance: pagan tus compras, buscan en Banesco el pago de tus ventas y llevan tus finanzas.':'Pagan tus compras de Binance P2P por Banesco o Mercantil, cuidan tus anuncios y te avisan por Telegram.';
+$('t2').textContent=v?'Los bots de P2P AutoPay se conectan directo con Binance: pagan tus compras, buscan en Banesco el pago de tus ventas y llevan tus finanzas.':'Los bots de P2P AutoPay pagan tus compras de Binance P2P por Banesco o Mercantil, cuidan tus anuncios y te avisan por Telegram.';
 document.getElementById('solicitud-plan').value=v?'verificados':'ilimitada';ver(v?6:3)}
 document.querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>ed(b.dataset.v==='1'));
 {const f=document.querySelector('.flota'),ve=new Set();const o=new IntersectionObserver(es=>{for(const e of es)e.isIntersecting?ve.add(e.target):ve.delete(e.target);f.classList.toggle('oculta',ve.size>0)});for(const q of ['#servicio','#licencias','footer'])o.observe(document.querySelector(q))}
