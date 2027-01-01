@@ -160,8 +160,9 @@
       if (b.dataset.ir === nombre) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
     }
-    for (const s of $$(".seccion")) s.hidden = s.id !== "sec-" + nombre;
+    for (const s of $$("#datos-panel > .seccion")) s.hidden = s.id !== "sec-" + nombre;
     window.scrollTo({ top: 0 });
+    if (nombre === "pagina") cargarPagina();
   }
   for (const b of $$(".pestanas button")) b.addEventListener("click", () => ir(b.dataset.ir));
 
@@ -240,6 +241,9 @@
     pintarGastos();
     $("#datos-panel").hidden = false;
     datosActualizados = true;
+    // Las visitas del dueno desde este navegador no cuentan en la analitica (medir.js).
+    try { localStorage.setItem("p2pa-no-contar", "1"); } catch { /* sin permiso */ }
+    if (!$("#sec-pagina").hidden) cargarPagina();
     const fallos = [[d, "descargas"], [s, "solicitudes"], [w, "uso de licencias"]].filter(([r]) => r.error).map(([,n]) => n);
     const nombres = ["clientes", "licencias", "ventas", "solicitudes", "uso de licencias"];
     const limites = PanelModel.limitesAlcanzados([c, l, v, s, w], [1000, 1000, 1000, 100, 1000]).map(i => nombres[i]);
@@ -271,12 +275,132 @@
         { headers: { Accept: "application/vnd.github+json" } });
       if (!r.ok) return;
       let total = 0;
+      const versiones = [];
       for (const rel of await r.json()) {
-        for (const a of rel.assets || []) if (/\.exe$/i.test(a.name)) total += a.download_count || 0;
+        let suyas = 0;
+        for (const a of rel.assets || []) if (/\.exe$/i.test(a.name)) suyas += a.download_count || 0;
+        total += suyas;
+        versiones.push({ tag: rel.tag_name, fecha: rel.published_at, n: suyas });
       }
       D.instalador = total;
+      pintarInstalador(versiones);
       pintarResumen(estados());
     } catch { D.instalador = null; }
+  }
+
+  // ---------------------------------------------------------------- pagina (analitica)
+  let diasPagina = 7;
+  let pedidoPagina = 0;
+  for (const b of $$("[data-dias]")) b.addEventListener("click", () => {
+    diasPagina = Number(b.dataset.dias);
+    for (const o of $$("[data-dias]")) o.setAttribute("aria-pressed", String(o === b));
+    cargarPagina();
+  });
+
+  const num = (n) => Number(n || 0).toLocaleString("es-VE");
+  const paises = new Intl.DisplayNames(["es"], { type: "region" });
+  const nombrePais = (c) => { try { return c ? paises.of(c) : "Sin dato"; } catch { return c; } };
+  const duracion = (s) => s === null || s === undefined ? "Sin dato" : s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+  const diaCorto = (iso) => new Intl.DateTimeFormat("es-VE", { day: "numeric", month: "short", timeZone: "UTC" }).format(aFecha(iso));
+  const hora12 = (h) => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
+
+  async function cargarPagina() {
+    const pedido = ++pedidoPagina;
+    const { data, error } = await sb.rpc("web_analitica", { p_dias: diasPagina });
+    if (pedido !== pedidoPagina) return;
+    mostrarError($("#pag-error"), error ? "No se pudieron leer las visitas. Pulsa Actualizar datos. " + error.message : "");
+    $("#pag-datos").hidden = !!error;
+    if (!error) pintarPagina(data);
+  }
+
+  function comparado(ahora, antes) {
+    if (!antes) return null;
+    const pct = Math.round((ahora - antes) / antes * 100);
+    return el("small", {}, pct === 0 ? "Igual que el período anterior" : `${pct > 0 ? "▲" : "▼"} ${Math.abs(pct)} % frente al período anterior`);
+  }
+
+  /** Barras verticales con su cifra al pasar por encima y una etiqueta cada tanto. */
+  function columnas(datos, descripcion) {
+    const max = Math.max(...datos.map((d) => d.n), 1);
+    const cada = Math.ceil(datos.length / 7);
+    const lectura = el("p", { class: "lectura", "aria-hidden": "true" }, "Pasa por una barra para ver su cifra.");
+    const caja = el("div", { class: "columnas", role: "img", "aria-label": `${descripcion}: ` + datos.filter((d) => d.n).map((d) => `${d.nombre} ${d.n}`).join(", ") },
+      datos.map((d, i) => {
+        const barra = el("i", {});
+        barra.style.height = d.n ? Math.max(3, d.n / max * 100) + "%" : "2px";
+        const ver = () => { lectura.textContent = `${d.nombre}: ${d.detalle}`; };
+        return el("div", { class: d.n ? "" : "cero", onpointerenter: ver, onpointerdown: ver }, barra, el("span", {}, i % cada === 0 ? d.nombre : ""));
+      }));
+    return [lectura, caja];
+  }
+
+  /** Lista con barra horizontal: [nombre, cantidad]. */
+  function barras(filas, vacio = "Todavía no hay datos.") {
+    if (!filas.length) return el("p", { class: "suave" }, vacio);
+    const max = Math.max(...filas.map(([, n]) => n), 1);
+    return el("ol", { class: "embudo" }, filas.map(([nombre, n]) => {
+      const riel = el("div", { class: "riel" }, el("i", {}));
+      riel.firstChild.style.width = n / max * 100 + "%";
+      return el("li", {}, el("span", {}, nombre), el("strong", {}, num(n)), riel);
+    }));
+  }
+  const bloque = (titulo, nota, ...hijos) => el("article", { class: "bloque" }, el("h2", {}, titulo), nota && el("p", { class: "suave" }, nota), ...hijos);
+
+  // Partes de la pagina en el orden en que se ven al bajar (mismos nombres que medir.js).
+  const PARTES = ["Portada", "Compras y ventas", "Posicionamiento", "Quién hace qué", "Así cambia tu día", "En qué se diferencian",
+    "Descargar", "Semana gratis", "Videos", "Novedades", "Preguntas", "Servicio al cliente", "Licencias"];
+
+  function pintarPagina(a) {
+    // solo se compara si ya se media durante todo el periodo anterior
+    const medido = a.desde && Date.now() - Date.parse(a.desde) >= 2 * diasPagina * 86400000;
+    const t = a.total, p = medido ? a.antes : {}, caja = $("#pag-datos");
+    $("#pag-nota").textContent = a.desde ? `Contando desde el ${fechaCorta(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas" }).format(new Date(a.desde)))}. Tus visitas desde este navegador no cuentan.`
+      : "Todavía no hay visitas anotadas. Tus visitas desde este navegador no cuentan.";
+    const cifra = (nombre, valor, ...nota) => el("div", {}, el("dt", {}, nombre), el("dd", {}, valor), ...nota);
+    const nota = (texto) => el("small", {}, texto);
+    const pct = (n) => t.visitantes ? `${Math.round(n / t.visitantes * 100)} % de las personas` : null;
+    const acciones = (tipo) => (a.acciones || []).filter((x) => x.tipo === tipo).map((x) => [x.nombre, x.n]);
+    const partes = new Map(acciones("seccion"));
+    const filas = (lista, nombre = (x) => x || "Sin dato") => (lista || []).map((x) => [nombre(x.nombre), x.n]);
+    const origenes = a.origenes || [];
+    caja.replaceChildren(...[
+      el("dl", { class: "cifras" },
+        cifra("En la página ahora", num(a.ahora), nota("Últimos 5 minutos")),
+        cifra("Personas", num(t.visitantes), comparado(t.visitantes, p.visitantes), nota(`${num(t.nuevos)} por primera vez`)),
+        cifra("Visitas", num(t.visitas), comparado(t.visitas, p.visitas)),
+        cifra("Pulsaron Descargar", num(t.descargaron), comparado(t.descargaron, p.descargaron), pct(t.descargaron) && nota(pct(t.descargaron))),
+        cifra("Pulsaron Telegram", num(t.escribieron), comparado(t.escribieron, p.escribieron), pct(t.escribieron) && nota(pct(t.escribieron))),
+        cifra("Tiempo típico en la página", duracion(t.segundos), nota("La mitad se queda más que esto")),
+        cifra("Se van sin tocar nada", t.visitas ? Math.round((t.visitas - t.activas) / t.visitas * 100) + " %" : "Sin dato", nota("De todas las visitas"))),
+      diasPagina > 1 && bloque("Personas por día", null, ...columnas(a.dias.map((d) => ({ nombre: diaCorto(d.dia), n: d.visitantes,
+        detalle: `${num(d.visitantes)} ${d.visitantes === 1 ? "persona" : "personas"}, ${num(d.visitas)} ${d.visitas === 1 ? "visita" : "visitas"}` })), "Personas por día")),
+      bloque("De dónde llegan", "Directo es quien escribió la dirección, o llegó desde una app que no dice cuál es.",
+        origenes.length ? el("div", { class: "tabla-ancha" }, el("table", { class: "tabla" },
+          el("thead", {}, el("tr", {}, ["Origen", "Personas", "Descargar", "Telegram"].map((x) => el("th", { scope: "col" }, x)))),
+          el("tbody", {}, origenes.map((o) => el("tr", {}, el("th", { scope: "row" }, o.nombre), el("td", {}, num(o.n)), el("td", {}, num(o.descargas)), el("td", {}, num(o.contactos)))))))
+          : el("p", { class: "suave" }, "Todavía no hay datos.")),
+      el("div", { class: "dos" },
+        bloque("Hasta dónde bajan", "Personas que vieron cada parte, en el orden de la página.", barras(partes.size ? PARTES.map((x) => [x, partes.get(x) || 0]) : [])),
+        el("div", { class: "seccion" },
+          bloque("Para qué pulsan Telegram", null, barras(acciones("contacto"), "Nadie ha pulsado Telegram en este período.")),
+          bloque("Qué versión descargan", null, barras(acciones("descarga"), "Nadie ha pulsado Descargar en este período.")),
+          bloque("Qué preguntas abren", null, barras(acciones("pregunta").slice(0, 8))))),
+      el("div", { class: "dos" },
+        bloque("Países", null, barras(filas(a.paises, nombrePais))),
+        bloque("Con qué entran", "El programa es para Windows: quien entra por teléfono no puede instalarlo ahí.", barras(filas(a.equipos)), el("h3", {}, "Sistema"), barras(filas(a.sistemas))),
+        bloque("Videos que ven", null, barras(acciones("video"))),
+        bloque("Otros enlaces y versión", null, barras([...acciones("version").map(([n, c]) => [`Eligió ver ${n}`, c]), ...acciones("enlace")]))),
+      bloque("A qué hora entran", "Hora de Venezuela.", ...columnas(a.horas.map((h) => ({ nombre: hora12(h.hora), n: h.visitas, detalle: `${num(h.visitas)} ${h.visitas === 1 ? "visita" : "visitas"}` })), "Visitas por hora")),
+      (a.campanas || []).length ? bloque("Campañas", null, barras(filas(a.campanas))) : null].filter(Boolean));
+  }
+
+  function pintarInstalador(versiones) {
+    const app = (titulo, suyas) => el("div", {}, el("h3", {}, `${titulo}: ${num(suyas.reduce((s, v) => s + v.n, 0))} en total`),
+      barras(suyas.slice(0, 6).map((v) => [`Versión ${v.tag.replace(/^(verificados-)?v/, "")}, ${fechaCorta(v.fecha)}`, v.n])));
+    const orden = versiones.filter((v) => v.fecha).sort((x, y) => y.fecha.localeCompare(x.fecha));
+    $("#pag-instalador").replaceChildren(
+      app("No verificados", orden.filter((v) => v.tag.startsWith("v") && !v.tag.startsWith("verificados-"))),
+      app("Verificados", orden.filter((v) => v.tag.startsWith("verificados-"))));
   }
 
   const clientePorId = (id) => D.clientes.find((c) => c.id === id);

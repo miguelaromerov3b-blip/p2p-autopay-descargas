@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#101820">
 <title>Negocio · P2PAutoPay</title>
 <link rel="icon" href="icono.svg" type="image/svg+xml">
-<link rel="stylesheet" href="panel.css?v=5">
+<link rel="stylesheet" href="panel.css?v=6">
 </head>
 <body>
 <div id="cargando" class="pantalla-centro"><span class="giro" aria-hidden="true"></span><span class="sr">Cargando</span></div>
@@ -44,6 +44,7 @@
     <div class="marca"><img src="icono.svg" alt="" width="28" height="28"><span>Negocio</span></div>
     <nav class="pestanas" aria-label="Secciones">
       <button type="button" data-ir="resumen" aria-current="page">Resumen</button>
+      <button type="button" data-ir="pagina">Página</button>
       <button type="button" data-ir="licencias">Licencias</button>
       <button type="button" data-ir="clientes">Clientes</button>
       <button type="button" data-ir="ventas">Ventas</button>
@@ -104,6 +105,22 @@
         <h2>Solicitudes de la página</h2>
         <ul class="lista" id="lista-solicitudes"></ul>
       </article>
+    </section>
+
+    <!-- PAGINA: visitas y clics de p2pautopay.com -->
+    <section id="sec-pagina" class="seccion" hidden>
+      <div class="cabeza">
+        <div><h1>Tu página</h1><p class="suave" id="pag-nota"></p></div>
+        <div class="filtros" role="group" aria-label="Período">
+          <button type="button" data-dias="1" aria-pressed="false">Hoy</button>
+          <button type="button" data-dias="7" aria-pressed="true">7 días</button>
+          <button type="button" data-dias="30" aria-pressed="false">30 días</button>
+          <button type="button" data-dias="90" aria-pressed="false">90 días</button>
+        </div>
+      </div>
+      <p id="pag-error" class="error" role="alert" hidden></p>
+      <div id="pag-datos" class="seccion" hidden></div>
+      <article class="bloque"><h2>Descargas del instalador</h2><p class="suave">Las cuenta GitHub desde el primer día. Incluyen las actualizaciones del programa, así que no son personas.</p><div id="pag-instalador" class="dos"></div></article>
     </section>
 
     <!-- LICENCIAS -->
@@ -325,7 +342,7 @@
 
 <script src="vendor/supabase-2.119.0.js"></script>
 <script src="panel-model.js?v=10"></script>
-<script src="panel.js?v=14"></script>
+<script src="panel.js?v=15"></script>
 </body>
 </html>
 
